@@ -101,7 +101,7 @@ let displayControl=null,selectPanel=null,inlineMap=null,terrainTooltip=null,supp
 let buildupMode=null,buildupSlot=null,buildupReserve=null;
 let supportSelection=null,supportTargetHex=null,previousSupportTargetCount=0;
 let retreatSelection=null;
-let moveSelection=null,moveDestination=null;
+let moveSelection=null,moveDestination=null,inspectionSelection=null;
 // Narrow, repeat-safe UI transitions; callers retain their own reset scope.
 function clearActionFilter(){query='';$('filter').value='';}
 function clearBattleSelection(){selectedBattles.clear();clearActionFilter();}
@@ -110,7 +110,7 @@ function clearPostRollSelection(){postRollPage=0;retreatSelection=null;}
 function syncDeploymentRandom(){setupMaster=human.missionSeed();setupDraws=human.deploymentDraws();}
 function refreshSetupSelection(){setupSelection=null;message('');refresh();}
 function movesFor(id){return actionList.filter(a=>a.type==='declare-ground-move'&&a.request?.unitId===id);}
-function clearMoveSelection(){moveSelection=null;moveDestination=null;}
+function clearMoveSelection(){moveSelection=null;moveDestination=null;inspectionSelection=null;}
 function cityLedgerView(state,map){
  const owners=state.cityControl||{};
  return map.cells.filter(c=>c.city?.name&&['german','soviet'].includes(owners[c.city.name])).map(c=>({cell:c,owner:owners[c.city.name]}));
@@ -342,11 +342,7 @@ function showBoard(){
  const snapshot=setupActive?null:uiSnapshot();
  const state=setupActive?{units:(candidateMode?candidateEditor:deployment).snapshot().units}:snapshot.state;
  const journal=setupActive||snapshot.phaseKind!=='buildup'?[]:displayJournal();
- const picked=setupActive?(setupSelection?.kind==='map'?setupSelection.id:null):moveSelection;
- const unit=picked?state.units?.[picked]:null;
- // During deployment, never expose a concealed counter's internal identity.
- const title=unit?(setupActive?'Deployment counter selected':readableUnit(picked)):'';
- root.WargameResponsiveShell?.setContext({title,detail:unit&&!setupActive?movesFor(picked).length+' legal movement choices':'',target:setupActive?'setup-panel':'orders-section'});
+
  const allocation=context?.buildupAllocation||{};
  const slots=sourceData?.contextSettings?.buildupPolicy?.reinforcements||[];
  const slotFaces=Object.fromEntries(slots.map(slot=>[slot.slotId,allocation[slot.group]?.[slot.index]]));
@@ -363,6 +359,25 @@ function showBoard(){
  const buildup=currentBuildupMap(state);
  const support=currentSupportMap();
  const retreatMap=currentRetreatMap();
+ const picked=setupActive?(setupSelection?.kind==='map'?setupSelection.id:null):moveSelection||inspectionSelection;
+ const unit=picked?state.units?.[picked]:null;
+ const shell=root.WargameResponsiveShell;
+ let selectionContext={};
+ if(setupActive&&unit){selectionContext={title:'Deployment counter selected',detail:unit.hex?'Hex '+unit.hex:'',target:'setup-panel'};}
+ else if(!setupActive&&!humanActionBlocked()&&!snapshot.cursor.complete){
+  const route=RetreatMap?.routeById(retreatMap,retreatSelection);
+  if(supportSelection&&supportWindow){
+   selectionContext={title:supportSelection.label||'Support selected',detail:supportTargetHex?'Target '+supportTargetHex+' · confirm assignment':support.hexes.length+' legal targets',run:()=>supportWindow.show(),actionLabel:'Support'};
+  }else if(route){selectionContext={title:'Retreat preview',detail:route.label+' · '+route.options.length+' legal results',target:'orders-section'};}
+  else if(view?.kind==='post-roll-choice'){selectionContext={title:'Combat consequences',detail:'CRT '+(view.crtOutcome||'')+' · choose a legal result',target:'orders-section'};}
+  else if(selectedBattles.size){selectionContext={title:selectedBattles.size+' battles selected',detail:'Review declarations',target:'battle-choices'};}
+  else if(unit&&unit.hex&&!['eliminated','dead'].includes(unit.strengthStatus)){
+   const face=Face.project(unit,sourceData.counterConfig);
+   const concealed=face.displayStatus==='one-step-untried';
+   selectionContext={title:concealed?'Untried counter':face.printedIdentifier||'Counter',detail:['Hex '+unit.hex,'Printed '+face.printedValues,face.displayStatus.replaceAll('-',' '),moveSelection?movesFor(picked).length+' legal movement choices':''].filter(Boolean).join(' · '),target:'orders-section'};
+  }
+ }
+ shell?.setContext(selectionContext);
  const retreatsPendingHex=hex=>retreatMap.active&&!!retreatMap.byDestination[hex];
  document.body.classList.toggle('support-map-active',support.active);
  document.body.classList.toggle('retreat-map-active',retreatMap.active);
@@ -1145,7 +1160,7 @@ async function start(){
   if(document.documentElement.dataset.missionId)root.WargameMissionStorage?.mountToolbar({undo:$('undo'),redo,settings:()=>selectPanel('settings')});
   syncHistory();
   $('filter').oninput=()=>{clearMoveSelection();query=$('filter').value;renderActions();renderBattleProposals();showBoard()};
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&moveSelection){clearMoveSelection();clearActionFilter();renderActions();showBoard();}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(moveSelection||inspectionSelection)){clearMoveSelection();clearActionFilter();renderActions();showBoard();}});
   $('buildup-operation').onchange=()=>{buildupMode=$('buildup-operation').value;buildupSlot=null;buildupReserve=null;renderBuildupControls();showBoard()};
   $('buildup-target').onchange=()=>{
    if(buildupMode==='entry')buildupSlot=$('buildup-target').value;
@@ -1190,7 +1205,7 @@ async function start(){
    if(term){
     const next=!humanActionBlocked()&&unit&&movesFor(term).length?term:null;
     if(next&&moveSelection===next){clearMoveSelection();clearActionFilter();message('Selection cleared.');}
-    else{clearMoveSelection();moveSelection=next;query=term;$('filter').value=term;message(next?'Counter selected. Choose a highlighted destination.':view?.phaseKind==='combat'?'Filtered combat choices for '+term+'.':'Selected '+term+' for inspection; no movement action selected.');}
+    else{clearMoveSelection();moveSelection=next;inspectionSelection=unit?.getAttribute('data-unit-id')||null;query=term;$('filter').value=term;message(next?'Counter selected. Choose a highlighted destination.':view?.phaseKind==='combat'?'Filtered combat choices for '+term+'.':'Selected '+term+' for inspection; no movement action selected.');}
     renderActions();renderBattleProposals();showBoard();
     if(hex&&view?.phaseKind==='combat'&&view.proposals?.some(p=>p.defenderHex===hex)){const details=$('battle-choices');details.open=true;root.WargameResponsiveShell?.openAt('battle-choices');}
    }
