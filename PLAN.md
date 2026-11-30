@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 544 | Gameplay implementation CLOSED | Bounded mobile UX closeout | Author-led playtesting
+Revision 545 | Gameplay implementation CLOSED | Bounded mobile UX closeout | Author-led playtesting
 
 ## Accepted scope
 
@@ -19,15 +19,27 @@ When a defect or improvement is reported, record the affected game, phase, devic
 
 ## Active mobile UX closeout — author-approved
 
-PRs 65–68 introduced responsive layout, touch navigation, selected-counter context, gesture safety and five-campaign viewport regression coverage. The scope is now limited to the following high-benefit work. No further mobile feature expansion without concrete UAT findings.
+PRs 65–69 introduced responsive layout, touch navigation, selected-counter context, gesture safety and five-campaign viewport regression coverage. The scope is now limited to the following high-benefit work. No further mobile feature expansion without concrete UAT findings.
 
 | Priority | Status | Exit criterion |
 |---|---|---|
-| P1 | ACTIVE | Show source-visible selected-counter combat/movement ratings, condition and location; do not disclose concealed faces or invent numerical ratings. |
-| P1 | ACTIVE | Present selected air/fleet support, combat and retreat context and link to the existing authoritative decision controls. No parallel action dispatch. |
-| P1 | OPEN | Exercise real counter selection, touch navigation and accidental-order prevention on phone portrait/landscape; use browser regression plus author-led iOS/Android device UAT. |
+| P1 | IMPLEMENTED | Show source-visible selected-counter combat/movement ratings, condition and location; do not disclose concealed faces or invent numerical ratings. |
+| P1 | IMPLEMENTED | Present selected air/fleet support, combat and retreat context and link to the existing authoritative decision controls. No parallel action dispatch. |
+| P1 | CI/UAT PENDING | Exercise real counter selection, touch navigation and accidental-order prevention on phone portrait/landscape; Chromium touch regression added, physical iOS/Android device UAT outstanding. |
 
-After these pass, close mobile development and return to author-led playtesting. Automated browser tests do not establish physical-device usability.
+PR69 corrected acceptance [46344050168](https://github.com/robert-kurcina/vpg-rc/actions/runs/46344050168) passed. The closeout batch adds Chromium CDP touch drag, pinch and cancellation checks across all five games, exact state preservation, and native selection cancellation. New regression results remain pending until CI completes.
+
+### Physical-device UAT
+
+On iOS Safari and Android Chrome (where available), open a fresh mission and play at least one turn of Moscow and a representative historical campaign. Repeat in portrait and landscape.
+
+1. Select a counter; confirm printed ratings, condition, location and contextual orders. For concealed counters, verify only visible information is shown.
+2. Drag the map with one finger, pan with two, pinch in/out, cancel a gesture and immediately tap a counter. Verify no unexpected movement, placement, combat or support action. Check all map edges at high zoom.
+3. Exercise Width and Screen fit, rotate the phone, and reopen the information panel and settings. Confirm controls remain reachable and the map usable.
+4. Complete a legal movement and combat decision; exercise support/retreat where available. Verify the contextual strip follows the active decision, including after Undo/Redo, save/resume and human/AI handoff.
+5. Record scenario, phase, device/browser, orientation, reproduction steps and expected/actual result for each defect. Prioritize unintended orders, lost progress and inaccessible mandatory controls.
+
+After CI passes, implementation is closed; physical-device UAT remains author-led. Reopen only for concrete defects. Automated Chromium touch emulation does not establish physical-device usability.
 
 ## Standing dispositions
 
