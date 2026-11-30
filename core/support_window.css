@@ -66,3 +66,19 @@ body[data-layout-mode="mobile"] .support-window{left:8px!important;right:8px!imp
 body[data-layout-mode="mobile"] .support-launcher{top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));right:14px;min-height:44px}
 body[data-layout-mode="mobile"][data-mobile-controls-open="true"] .support-window,
 body[data-layout-mode="mobile"][data-mobile-controls-open="true"] .support-launcher{visibility:hidden;pointer-events:none}
+
+/* The support sheet and map zoom controls must never compete for the same
+   hit targets. On mobile the sheet starts below a reserved top control band;
+   its body scrolls independently, including on short landscape phones. */
+body[data-layout-mode="mobile"] .support-window{
+ bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+ max-height:max(0px,min(54dvh,470px,calc(100dvh - var(--mobile-header-height,56px) - 220px - env(safe-area-inset-bottom,0px))));
+}
+body[data-layout-mode="mobile"] .support-launcher{
+ bottom:calc(8px + env(safe-area-inset-bottom,0px));
+}
+@media(orientation:landscape) and (max-height:540px){
+ body[data-layout-mode="mobile"] .support-window{
+  max-height:max(0px,min(54dvh,calc(100dvh - var(--mobile-header-height,56px) - 64px - env(safe-area-inset-bottom,0px))));
+ }
+}
