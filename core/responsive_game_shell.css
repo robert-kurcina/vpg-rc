@@ -215,3 +215,28 @@ body[data-layout-mode="mobile"] .map-scroll #map{
   max-width:130px;
  }
 }
+
+/* Shared phone/tablet workspace: overlay only the compact zoom controls.
+   Include legacy image/overlay map stages as well as native SVG stages. */
+body[data-layout-mode="mobile"] .map-scroll>.map-viewport{flex:0 0 auto;margin:auto}
+body[data-layout-mode="mobile"] .map-navigation button{min-width:44px;min-height:44px}
+body[data-layout-mode="mobile"] .map-navigation button[data-map-zoom="screen"],
+body[data-layout-mode="mobile"] .map-navigation button[data-map-zoom="fit"]{font-size:11px;font-weight:650}
+body[data-layout-mode="mobile"] .map-navigation button[aria-pressed="true"]{background:#e1ebf0}
+body[data-layout-mode="mobile"] #game-sidebar select,
+body[data-layout-mode="mobile"] #game-sidebar input[type="number"],
+body[data-layout-mode="mobile"] #game-sidebar input[type="text"]{min-height:44px;font-size:16px}
+@media (orientation:landscape) and (max-height:540px){
+ body[data-layout-mode="mobile"][data-mission-menu-ready="true"]>header{
+  grid-template-columns:minmax(0,1fr) auto 44px;
+  grid-template-rows:auto auto;gap:2px 8px;padding:3px 8px;
+ }
+ body[data-layout-mode="mobile"][data-mission-menu-ready="true"]>header>.mission-header-title{grid-column:1;grid-row:1;margin-left:50px}
+ body[data-layout-mode="mobile"][data-mission-menu-ready="true"]>header>.mission-history-toolbar{grid-column:2;grid-row:1}
+ body[data-layout-mode="mobile"][data-mission-menu-ready="true"]>header>#mission-phase-bar{grid-row:2;padding-top:2px}
+ body[data-layout-mode="mobile"] #mission-phase-bar:has(>#mission-sidebar-toggle){grid-template-columns:minmax(0,1fr) auto auto}
+ body[data-layout-mode="mobile"] #mission-phase-bar:has(>#mission-sidebar-toggle)>#mission-phase-action{grid-column:2;grid-row:1}
+ body[data-layout-mode="mobile"] #mission-phase-bar>#mission-sidebar-toggle{grid-column:3;grid-row:1}
+ body[data-layout-mode="mobile"] #mission-phase-bar>#mission-phase-feedback{grid-column:1/-1;grid-row:2;max-height:1.4em}
+ body[data-layout-mode="mobile"] .map-navigation{flex-direction:row;top:4px;right:4px;gap:1px;padding:2px}
+}
