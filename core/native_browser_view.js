@@ -486,6 +486,10 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
   $('finish-phase').textContent=p?.kind==='setup'?'Confirm setup':p?.kind==='redeployment'?'Confirm reserves':p?.kind==='combat'&&s.declarations.length?'Lock declarations and roll':'Finish phase';
   $('remove-battle').disabled=p?.kind!=='combat'||s.declarationLocked||!s.declarations.length;
   uiOrders();uiBattle();referenceContent();mapDraw(renderCityStatus());syncAutomatic();
+  const selected=selection.map(id=>findUnit(id)).filter(Boolean);
+  const title=selected.length===1?selected[0].id:selected.length>1?selected.length+' units selected':combatTarget?'Combat target selected':'';
+  const detail=selected.length===1&&selected[0].position?labelLoc(selected[0].position):'';
+  globalThis.WargameResponsiveShell?.setContext({title,detail:[detail,legalCells.length?legalCells.length+' legal destinations':''].filter(Boolean).join(' · '),target:p?.kind==='combat'?'combat-target-controls':'options-panel'});
  }
  async function load(){
   try{

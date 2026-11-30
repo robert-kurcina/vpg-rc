@@ -60,7 +60,7 @@
   let firstTouchObserved=false;
   let pan=null, pinchStart=null;
   let singleTouchStart=null;
-  let suppressClicksUntil=0;
+  let suppressClicksUntil=0, gestureConsumed=false;
   let reminderTimeout=null;
   const reminder=document.createElement('div');
   reminder.className='touch-map-reminder';
@@ -85,16 +85,17 @@
   function onTouchStart(e){
    remind();
    if(e.touches.length===2){
+    gestureConsumed=true;
     pan=midpoint(e.touches);
     pinchStart={distance:Math.max(1,distance(e.touches)),zoom:fitScreen?MIN:zoom};
     singleTouchStart=null;
     suppressClicksUntil=Date.now()+650;
    }else if(e.touches.length===1){
     // A new tap after a completed pan must work immediately.
-    suppressClicksUntil=0;
+    suppressClicksUntil=0;gestureConsumed=false;
     pan=null;
     singleTouchStart={x:e.touches[0].clientX,y:e.touches[0].clientY};
-   }else{pan=null;singleTouchStart=null;}
+   }else{gestureConsumed=true;pan=null;singleTouchStart=null;}
   }
   function onTouchMove(e){
    if(e.touches.length===2){
@@ -109,7 +110,7 @@
     // A one-finger drag must not move the board or select a unit accidentally.
     if(singleTouchStart&&(singleTouchStart.dragging||Math.hypot(e.touches[0].clientX-singleTouchStart.x,
       e.touches[0].clientY-singleTouchStart.y)>9)){
-     suppressClicksUntil=Date.now()+650;
+     gestureConsumed=true;suppressClicksUntil=Date.now()+650;
      if(mobile()){if(e.cancelable)e.preventDefault();const t=e.touches[0];scroll.scrollLeft-=t.clientX-singleTouchStart.x;scroll.scrollTop-=t.clientY-singleTouchStart.y;singleTouchStart={x:t.clientX,y:t.clientY,dragging:true};}
     }
    }else{
@@ -118,18 +119,19 @@
   }
   function onTouchEnd(e){
    if(e.touches.length!==2){pan=null;pinchStart=null;}
-   if(e.touches.length===0&&suppressClicksUntil) suppressClicksUntil=Date.now()+650;
+   if(e.type==='touchcancel')gestureConsumed=true;
+   if(gestureConsumed){suppressClicksUntil=Date.now()+650;if(e.cancelable)e.preventDefault();}
    if(e.touches.length!==1)singleTouchStart=null;
    // Do not reinterpret a remaining finger as a new single-finger tap after panning.
    if(e.touches.length===1&&Date.now()<suppressClicksUntil)singleTouchStart=null;
   }
   function onClickCapture(e){
-   if(e.detail!==0&&Date.now()<suppressClicksUntil){e.preventDefault();e.stopImmediatePropagation();}
+   if((e.detail!==0||e.sourceCapabilities?.firesTouchEvents)&&Date.now()<suppressClicksUntil){e.preventDefault();e.stopImmediatePropagation();}
   }
   scroll.addEventListener('touchstart',onTouchStart,{passive:true});
   scroll.addEventListener('touchmove',onTouchMove,{passive:false});
-  scroll.addEventListener('touchend',onTouchEnd,{passive:true});
-  scroll.addEventListener('touchcancel',onTouchEnd,{passive:true});
+  scroll.addEventListener('touchend',onTouchEnd,{passive:false});
+  scroll.addEventListener('touchcancel',onTouchEnd,{passive:false});
   scroll.addEventListener('click',onClickCapture,true);
   let observer=null;
   if(typeof ResizeObserver==='function'){
