@@ -50,6 +50,13 @@
  }
  // Persistent phase display is a presentation adapter: callbacks invoke the
  // existing controller actions, never calculate legality or commit independently.
+ let contextBar=null,contextTitle=null,contextDetail=null,contextOrders=null,contextTarget=null;
+ function setContext({title='',detail='',target=null}={}){
+  if(!contextBar)return;
+  if(contextTitle.textContent!==title)contextTitle.textContent=title;
+  if(contextDetail.textContent!==detail)contextDetail.textContent=detail;
+  contextTarget=target;contextOrders.hidden=!target;contextBar.hidden=!title;
+ }
  let phaseBar=null,phaseText=null,phaseAction=null,phaseMessage=null,phaseCallback=null,lastFeedback='',lastError=false;
  function ensurePhaseBar(){
   if(phaseBar)return true;
@@ -173,6 +180,11 @@
    if(document.body.dataset.missionMenuReady==='true')aside.querySelector('[data-game-tab="play"]')?.click();
    open();
   });board.append(launcher);
+  contextBar=document.createElement('div');contextBar.className='mobile-unit-context';contextBar.hidden=true;
+  const summary=document.createElement('div');summary.className='mobile-unit-summary';summary.setAttribute('role','status');
+  contextTitle=document.createElement('strong');contextDetail=document.createElement('span');summary.append(contextTitle,contextDetail);
+  contextOrders=document.createElement('button');contextOrders.type='button';contextOrders.textContent='Orders';contextOrders.setAttribute('aria-controls','game-sidebar');contextOrders.onclick=()=>{if(contextTarget)openAt(contextTarget);};
+  contextBar.append(summary,contextOrders);board.append(contextBar);
   const heading=document.createElement('div');heading.className='mobile-controls-heading';
   const name=document.createElement('strong');name.textContent='Game controls';
   closeButton=document.createElement('button');closeButton.type='button';closeButton.className='mobile-drawer-close';
@@ -194,5 +206,5 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
   else mount();
  }
- return Object.freeze({STORAGE_KEY,detect,load,mount,setPreference,attachSettings,getMode:()=>mode,getPreference:()=>preference,isOpen:visible,open,openAt,close,openSettings,closeSettings,enableSidebarToggle,setPhase,feedback,captureMapFocus,restoreMapFocus});
+ return Object.freeze({STORAGE_KEY,detect,load,mount,setPreference,attachSettings,getMode:()=>mode,getPreference:()=>preference,isOpen:visible,open,openAt,close,openSettings,closeSettings,enableSidebarToggle,setPhase,setContext,feedback,captureMapFocus,restoreMapFocus});
 });
