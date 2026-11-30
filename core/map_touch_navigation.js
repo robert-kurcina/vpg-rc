@@ -27,6 +27,7 @@
    const prevHeight=oldHeight||stage.getBoundingClientRect().height||1;
    const centerX=scroll.scrollLeft+scroll.clientWidth/2;
    const centerY=scroll.scrollTop+scroll.clientHeight/2;
+   if(!mobile())fitScreen=false;
    const width=fitScreen?Math.max(1,screenWidth()):Math.max(minimumWidth,Math.max(1,scroll.clientWidth))*zoom;
    stage.style.width=Math.round(width)+'px';
    stage.style.minWidth='0';stage.style.maxWidth='none';
@@ -123,7 +124,7 @@
    if(e.touches.length===1&&Date.now()<suppressClicksUntil)singleTouchStart=null;
   }
   function onClickCapture(e){
-   if(Date.now()<suppressClicksUntil){e.preventDefault();e.stopImmediatePropagation();}
+   if(e.detail!==0&&Date.now()<suppressClicksUntil){e.preventDefault();e.stopImmediatePropagation();}
   }
   scroll.addEventListener('touchstart',onTouchStart,{passive:true});
   scroll.addEventListener('touchmove',onTouchMove,{passive:false});
