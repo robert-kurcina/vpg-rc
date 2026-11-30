@@ -157,8 +157,7 @@ body[data-layout-mode="mobile"] .map-scroll{
 }
 body[data-layout-mode="mobile"] .map-scroll #map{
  flex:0 0 auto;
- align-self:center;
- margin-block:auto;
+ margin:auto;
 }
 @media(max-width:540px){
  body[data-mission-menu-ready="true"][data-layout-mode="mobile"]>header{
