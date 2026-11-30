@@ -342,6 +342,11 @@ function showBoard(){
  const snapshot=setupActive?null:uiSnapshot();
  const state=setupActive?{units:(candidateMode?candidateEditor:deployment).snapshot().units}:snapshot.state;
  const journal=setupActive||snapshot.phaseKind!=='buildup'?[]:displayJournal();
+ const picked=setupActive?(setupSelection?.kind==='map'?setupSelection.id:null):moveSelection;
+ const unit=picked?state.units?.[picked]:null;
+ // During deployment, never expose a concealed counter's internal identity.
+ const title=unit?(setupActive?'Deployment counter selected':readableUnit(picked)):'';
+ root.WargameResponsiveShell?.setContext({title,detail:unit&&!setupActive?movesFor(picked).length+' legal movement choices':'',target:setupActive?'setup-panel':'orders-section'});
  const allocation=context?.buildupAllocation||{};
  const slots=sourceData?.contextSettings?.buildupPolicy?.reinforcements||[];
  const slotFaces=Object.fromEntries(slots.map(slot=>[slot.slotId,allocation[slot.group]?.[slot.index]]));
