@@ -20,12 +20,10 @@ with sync_playwright() as pw:
   expect(page.locator('[data-mission]')).to_have_count(5)
  def card(id):return page.locator(f'[data-mission="{id}"]')
  def ready(id):
-  if id=='battle-for-moscow':
-   page.wait_for_function('!!window.__nativePreviewReady');page.evaluate('window.__nativePreviewReady')
-  else:
-   page.wait_for_function("!!window.HistoricalBrowserPreview || document.getElementById('status')?.textContent.includes('Source/engine initialization failed')")
-   if not page.evaluate('!!window.HistoricalBrowserPreview'):
-    raise AssertionError(f'{id} initialization failed: {page.locator("#message").inner_text()}')
+  page.wait_for_function("""id=>document.getElementById('mission-loading')?.dataset.state==='error'||(id==='battle-for-moscow'?!!window.__nativePreviewReady:!!window.HistoricalBrowserPreview)""",arg=id)
+  if page.locator('#mission-loading').get_attribute('data-state')=='error':
+   raise AssertionError(f'{id} initialization failed: {page.locator("#mission-loading").inner_text()}')
+  if id=='battle-for-moscow':page.evaluate('window.__nativePreviewReady')
   expect(page.locator('#mission-loading')).to_have_attribute('data-state','ready')
   expect(page.locator('#mission-loading')).to_be_hidden()
   assert page.evaluate("!document.querySelector('main').inert")
@@ -171,6 +169,21 @@ with sync_playwright() as pw:
   counter.locator('.counter-hit-area').click()
   expect(counter).to_have_attribute('aria-pressed','true')
   assert snapshot('battle-for-moscow')==before
+  # Exercise actual counter selection in the mobile shell, not a fabricated context.
+  page.set_viewport_size({'width':390,'height':844})
+  page.evaluate("WargameResponsiveShell.setPreference('mobile')")
+  context_strip=page.locator('.mobile-unit-context')
+  expect(context_strip).to_be_visible()
+  expect(context_strip).to_contain_text(order['id'])
+  expect(context_strip).to_contain_text('Printed')
+  expect(context_strip).to_contain_text('Hex')
+  assert snapshot('battle-for-moscow')==before
+  page.set_viewport_size({'width':844,'height':390})
+  expect(context_strip).to_be_visible()
+  assert snapshot('battle-for-moscow')==before
+  page.set_viewport_size({'width':1180,'height':820})
+  page.evaluate("WargameResponsiveShell.setPreference('auto')")
+  expect(context_strip).to_be_hidden()
   counter.focus();page.keyboard.press('Enter')
   expect(counter).to_have_attribute('aria-pressed','true')
   expect(counter).to_be_focused()

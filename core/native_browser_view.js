@@ -488,8 +488,12 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
   uiOrders();uiBattle();referenceContent();mapDraw(renderCityStatus());syncAutomatic();
   const selected=selection.map(id=>findUnit(id)).filter(Boolean);
   const title=selected.length===1?selected[0].id:selected.length>1?selected.length+' units selected':combatTarget?'Combat target selected':'';
-  const detail=selected.length===1&&selected[0].position?labelLoc(selected[0].position):'';
-  globalThis.WargameResponsiveShell?.setContext({title,detail:[detail,legalCells.length?legalCells.length+' legal destinations':''].filter(Boolean).join(' · '),target:p?.kind==='combat'?'combat-target-controls':'options-panel'});
+  const unit=selected.length===1?selected[0]:null;
+  const face=unit?Counters.model(unit,displayColor(E.unitSide(unit))):null;
+  const ratings=face?.kind==='army-2'?[face.vars.offense,face.vars.defense]:face?.kind==='army-3'?[face.vars.offense,face.vars.defense,face.vars.movement]:[];
+  const detail=[unit?.position?'Hex '+labelLoc(unit.position):'',ratings.length&&ratings.every(v=>v!==undefined&&v!=='')?'Printed '+ratings.join('–'):'',unit?.strength==='reduced'?'Reduced':'',legalCells.length?legalCells.length+' legal destinations':''].filter(Boolean).join(' · ');
+  const locked=p?.kind==='combat'&&s.declarationLocked;
+  globalThis.WargameResponsiveShell?.setContext({title:humanBlocked()||s.over?'':locked?'Combat resolution':title,detail:locked?'Resolve committed battle':detail,target:locked?'battle-panel':p?.kind==='combat'?'combat-target-controls':['setup','redeployment'].includes(p?.kind)?'unit-selection':'options-panel'});
  }
  async function load(){
   try{

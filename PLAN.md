@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 543 | Gameplay implementation CLOSED | Bounded rationalization closeout | Author-led playtesting
+Revision 544 | Gameplay implementation CLOSED | Bounded mobile UX closeout | Author-led playtesting
 
 ## Accepted scope
 
@@ -16,6 +16,18 @@ Five independent browser games: Battle for Moscow, The Arduous Beginning, Target
 The author will examine UX through actual play. No speculative UX changes, automated UX redesign or new feature development is authorized. The explicitly approved bounded rationalization closeout below remains active. Do not initiate changes until concrete playtesting feedback or an explicit new request is supplied.
 
 When a defect or improvement is reported, record the affected game, phase, device/input method if relevant, observed behavior and desired behavior. Prioritize gameplay correctness and lost or corrupted progress over inconvenience and cosmetic issues. Reproduce with existing tools, preserve accepted rules and artwork, make the narrowest appropriate shared-engine change, and verify affected behavior. Do not require the author to supply all diagnostic details before investigating. Record decisions in this plan only as needed.
+
+## Active mobile UX closeout — author-approved
+
+PRs 65–68 introduced responsive layout, touch navigation, selected-counter context, gesture safety and five-campaign viewport regression coverage. The scope is now limited to the following high-benefit work. No further mobile feature expansion without concrete UAT findings.
+
+| Priority | Status | Exit criterion |
+|---|---|---|
+| P1 | ACTIVE | Show source-visible selected-counter combat/movement ratings, condition and location; do not disclose concealed faces or invent numerical ratings. |
+| P1 | ACTIVE | Present selected air/fleet support, combat and retreat context and link to the existing authoritative decision controls. No parallel action dispatch. |
+| P1 | OPEN | Exercise real counter selection, touch navigation and accidental-order prevention on phone portrait/landscape; use browser regression plus author-led iOS/Android device UAT. |
+
+After these pass, close mobile development and return to author-led playtesting. Automated browser tests do not establish physical-device usability.
 
 ## Standing dispositions
 
@@ -68,3 +80,13 @@ R1 instrumentation: compare full pinned baseline and candidate worktrees on one 
 For each PR record affected paths, evidence of debt, before/after measurements where meaningful, compatibility constraints, tests actually run and remaining limitations. Run relevant existing regressions per change; regenerate bundles from source when required. Gate rules/session/AI changes on exact controlled receipts and saved-state replay, UI/storage changes on real browser lifecycle and persistence where feasible, and packaging changes on static distribution verification. Compare performance on the same configuration; investigate material regressions rather than set an arbitrary speed target. No new rules, art, default policy, UX behavior or save-format changes.
 
 Initial targeted scan confirmed repeated mounting has no guard/teardown, subscriptions lack disposal, and a rejected IndexedDB open can remain cached. Impact in normal single-mount navigation has not been established. Duplicate helper implementations and AI complexity are candidates, not proof of dead code. Repository-wide search returned no results; full inventory is P0, and no debt percentage is claimed.
+
+
+## Deferred mobile UX — bottom of backlog
+
+- DEFERRED: automatic camera positioning; only reconsider if UAT demonstrates difficulty finding selected counters or legal destinations.
+- DEFERRED: persistent per-mission camera position and zoom.
+- DEFERRED: minimap.
+- DEFERRED: installable PWA and fullscreen presentation.
+
+No active delivery commitment for these items; resume only by explicit author request or evidence of a material UX problem.
