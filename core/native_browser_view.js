@@ -611,6 +611,12 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
  $('native-ai-resume')?.addEventListener('click',()=>{if(aiRunning){pauseAutomatic();syncAutomatic();return;}if(aiAssignment==='manual')return;if(aiPaused)aiPaused=false;else pauseAutomatic();syncAutomatic();});
  $('advanced-crt')?.addEventListener('change',()=>show(($('advanced-crt').checked?'Advanced':'Standard')+' CRT selected for the next new game. Active combat rules remain unchanged.'));
  $('new-game').addEventListener('click',start);
+ document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.key!=='Escape'||!session||humanBlocked()||(!selection.length&&!combatTarget))return;
+  if(globalThis.WargameResponsiveShell?.getMode()==='mobile'&&globalThis.WargameResponsiveShell.isOpen())return;
+  if(e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
+  cleanSelection();show('Selection cleared.');render();e.preventDefault();
+ });
  $('undo').addEventListener('click',()=>{if(aiRunning)return show('Wait for the current AI side to finish.',true);pauseAutomatic();const out=S.undo(session);if(!out.ok)return show('Nothing to Undo.',true);redoHistory?.recordUndo(session,out.session);session=out.session;cleanSelection();show('Previous committed action restored.');render();});
  function redo(){if(aiRunning)return;const next=redoHistory?.take(session);if(!next)return;pauseAutomatic();session=next;cleanSelection();show('Next committed action restored.');render();}
  if(document.documentElement.dataset.missionId)globalThis.WargameMissionStorage?.mountToolbar({undo:$('undo'),redo,settings:()=>selectPanel?.('settings')});
