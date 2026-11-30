@@ -171,6 +171,21 @@ with sync_playwright() as pw:
   counter.locator('.counter-hit-area').click()
   expect(counter).to_have_attribute('aria-pressed','true')
   assert snapshot('battle-for-moscow')==before
+  # Exercise actual counter selection in the mobile shell, not a fabricated context.
+  page.set_viewport_size({'width':390,'height':844})
+  page.evaluate("WargameResponsiveShell.setPreference('mobile')")
+  context_strip=page.locator('.mobile-unit-context')
+  expect(context_strip).to_be_visible()
+  expect(context_strip).to_contain_text(order['id'])
+  expect(context_strip).to_contain_text('Printed')
+  expect(context_strip).to_contain_text('Hex')
+  assert snapshot('battle-for-moscow')==before
+  page.set_viewport_size({'width':844,'height':390})
+  expect(context_strip).to_be_visible()
+  assert snapshot('battle-for-moscow')==before
+  page.set_viewport_size({'width':1180,'height':820})
+  page.evaluate("WargameResponsiveShell.setPreference('auto')")
+  expect(context_strip).to_be_hidden()
   counter.focus();page.keyboard.press('Enter')
   expect(counter).to_have_attribute('aria-pressed','true')
   expect(counter).to_be_focused()
