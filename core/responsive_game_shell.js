@@ -50,12 +50,12 @@
  }
  // Persistent phase display is a presentation adapter: callbacks invoke the
  // existing controller actions, never calculate legality or commit independently.
- let contextBar=null,contextTitle=null,contextDetail=null,contextOrders=null,contextTarget=null;
- function setContext({title='',detail='',target=null}={}){
+ let contextBar=null,contextTitle=null,contextDetail=null,contextOrders=null,contextTarget=null,contextRun=null;
+ function setContext({title='',detail='',target=null,run=null,actionLabel='Orders'}={}){
   if(!contextBar)return;
   if(contextTitle.textContent!==title)contextTitle.textContent=title;
   if(contextDetail.textContent!==detail)contextDetail.textContent=detail;
-  contextTarget=target;contextOrders.hidden=!target;contextBar.hidden=!title;
+  contextTarget=target;contextRun=typeof run==='function'?run:null;contextOrders.textContent=actionLabel;contextOrders.hidden=!target&&!contextRun;contextBar.hidden=!title;
  }
  let phaseBar=null,phaseText=null,phaseAction=null,phaseMessage=null,phaseCallback=null,lastFeedback='',lastError=false;
  function ensurePhaseBar(){
@@ -183,7 +183,7 @@
   contextBar=document.createElement('div');contextBar.className='mobile-unit-context';contextBar.hidden=true;
   const summary=document.createElement('div');summary.className='mobile-unit-summary';summary.setAttribute('role','status');
   contextTitle=document.createElement('strong');contextDetail=document.createElement('span');summary.append(contextTitle,contextDetail);
-  contextOrders=document.createElement('button');contextOrders.type='button';contextOrders.textContent='Orders';contextOrders.setAttribute('aria-controls','game-sidebar');contextOrders.onclick=()=>{if(contextTarget)openAt(contextTarget);};
+  contextOrders=document.createElement('button');contextOrders.type='button';contextOrders.textContent='Orders';contextOrders.setAttribute('aria-controls','game-sidebar');contextOrders.onclick=()=>{if(contextRun)contextRun();else if(contextTarget)openAt(contextTarget);};
   contextBar.append(summary,contextOrders);board.append(contextBar);
   const heading=document.createElement('div');heading.className='mobile-controls-heading';
   const name=document.createElement('strong');name.textContent='Game controls';
