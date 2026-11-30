@@ -131,6 +131,51 @@ with sync_playwright() as pw:
   page.evaluate("WargameResponsiveShell.setPreference('auto')")
   expect(screen).to_have_count(0)
   print('PASS mobile viewport, fit modes, map edge reachability and context:',id,flush=True)
+ def verify_touch_navigation(id):
+  # Real Chromium touch input through CDP, not DOM-dispatched TouchEvents.
+  # The same production navigation mount is used by all five campaigns.
+  before=snapshot(id)
+  page.set_viewport_size({'width':390,'height':844})
+  page.evaluate("WargameResponsiveShell.setPreference('mobile')")
+  page.locator('[data-map-zoom="fit"]').click()
+  page.locator('[data-map-zoom="in"]').click()
+  page.locator('[data-map-zoom="in"]').click()
+  viewport=page.locator('#map-scroll')
+  session=context.new_cdp_session(page)
+  def touch(kind,points):
+   session.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(points)]})
+  try:
+   session.send('Emulation.setTouchEmulationEnabled',{'enabled':True,'maxTouchPoints':2})
+   # Use the upper-left region: zoom controls are on the right and the
+   # historical support window occupies the bottom. Confirm hit testing.
+   box=viewport.bounding_box()
+   x=round(box['x']+box['width']*.28);y=round(box['y']+min(70,box['height']*.2))
+   assert page.evaluate("([x,y])=>!!document.elementFromPoint(x,y)?.closest('#map-scroll')",[x,y]),(id,x,y)
+   viewport.evaluate("(s)=>{s.scrollLeft=0;s.scrollTop=0}")
+   touch('touchStart',[(x,y)])
+   touch('touchMove',[(x-45,y)])
+   touch('touchEnd',[])
+   assert viewport.evaluate("(s)=>s.scrollLeft")>0,(id,'drag did not pan')
+   assert snapshot(id)==before,(id,'drag committed order')
+   # Pinch from 150% to at least 175%, with the same midpoint.
+   zoom=page.locator('[data-map-zoom-label]')
+   old=int(zoom.inner_text().rstrip('%'))
+   touch('touchStart',[(x-20,y),(x+20,y)])
+   touch('touchMove',[(x-35,y),(x+35,y)])
+   touch('touchEnd',[])
+   assert int(zoom.inner_text().rstrip('%'))>old,(id,'pinch did not zoom')
+   assert snapshot(id)==before,(id,'pinch committed order')
+   touch('touchStart',[(x,y)])
+   touch('touchMove',[(x-20,y)])
+   touch('touchCancel',[])
+   assert snapshot(id)==before,(id,'cancel committed order')
+  finally:
+   session.send('Emulation.setTouchEmulationEnabled',{'enabled':False})
+   session.detach()
+   page.set_viewport_size({'width':1180,'height':820})
+   page.evaluate("WargameResponsiveShell.setPreference('auto')")
+  assert snapshot(id)==before
+  print('PASS Chromium touch drag, pinch, cancel and state preservation:',id,flush=True)
  def verify_reference(id):
   before=snapshot(id)
   menu();page.get_by_role('button',name='See TEC',exact=True).click()
@@ -177,6 +222,13 @@ with sync_playwright() as pw:
   expect(context_strip).to_contain_text(order['id'])
   expect(context_strip).to_contain_text('Printed')
   expect(context_strip).to_contain_text('Hex')
+  assert snapshot('battle-for-moscow')==before
+  # Keyboard cancellation clears the actual selection, not merely the strip.
+  page.keyboard.press('Escape')
+  expect(context_strip).to_be_hidden()
+  assert snapshot('battle-for-moscow')==before
+  counter.locator('.counter-hit-area').click()
+  expect(context_strip).to_contain_text(order['id'])
   assert snapshot('battle-for-moscow')==before
   page.set_viewport_size({'width':844,'height':390})
   expect(context_strip).to_be_visible()
@@ -576,6 +628,7 @@ with sync_playwright() as pw:
    page.screenshot(path=str(args.evidence_dir/f'{id}-desktop.png'),full_page=True)
   verify_shell(id);assert snapshot(id)==before
   verify_mobile_map(id);assert snapshot(id)==before
+  verify_touch_navigation(id);assert snapshot(id)==before
   # Exercise the shared transport in the actual browser, independent of menu placement.
   with page.expect_download() as export:
    page.evaluate("id=>document.getElementById(id==='battle-for-moscow'?'save-game':'save').click()",id)
