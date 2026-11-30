@@ -94,6 +94,45 @@ with sync_playwright() as pw:
   page.evaluate("WargameResponsiveShell.setPreference('auto')")
   expect(page.locator('#map-navigation > #mission-sidebar-toggle')).to_be_visible()
   print('PASS shared mission menu and mobile panel/settings lifecycle:',id,flush=True)
+ def verify_mobile_map(id):
+  # Use the actual campaign DOM; presentation operations must not commit orders.
+  before=snapshot(id)
+  page.evaluate("WargameResponsiveShell.setPreference('mobile')")
+  stage=page.locator('#map-scroll > #map, #map-scroll > #map-viewport')
+  screen=page.locator('[data-map-zoom="screen"]')
+  width=page.locator('[data-map-zoom="fit"]')
+  for w,h in [(320,640),(375,667),(390,844),(430,932),(844,390),(820,1180)]:
+   page.set_viewport_size({'width':w,'height':h})
+   expect(screen).to_be_visible()
+   for control in ['#mission-menu-toggle','#mission-settings','#mission-sidebar-toggle','[data-map-zoom="in"]','[data-map-zoom="out"]']:
+    expect(page.locator(control)).to_be_visible()
+   assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(id,w,h)
+   assert page.evaluate("""()=>{const r=document.querySelector('#map-scroll').getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom<=innerHeight+2}"""),(id,w,h)
+   width.click()
+   page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport');return Math.abs(m.getBoundingClientRect().width-s.clientWidth)<=2}""")
+   screen.click()
+   expect(screen).to_have_attribute('aria-pressed','true')
+   page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport'),r=m.getBoundingClientRect();return r.width<=s.clientWidth+2&&r.height<=s.clientHeight+2}""")
+   width.click()
+   page.locator('[data-map-zoom="in"]').click()
+   page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll');return s.scrollWidth>s.clientWidth}""")
+   # An oversized stage must not be centered into inaccessible negative space.
+   assert page.evaluate("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport');s.scrollLeft=0;const left=m.getBoundingClientRect().left>=s.getBoundingClientRect().left-2;s.scrollLeft=s.scrollWidth;return left&&m.getBoundingClientRect().right<=s.getBoundingClientRect().right+2}"""),(id,w,h)
+   assert snapshot(id)==before
+  # A synthetic shell context exercises the presentation contract without
+  # introducing a second selection or gameplay path.
+  page.evaluate("""()=>WargameResponsiveShell.setContext({title:'Regression selection',detail:'Read-only',target:'setup-panel'})""")
+  context=page.locator('.mobile-unit-context')
+  expect(context).to_be_visible()
+  expect(context).to_contain_text('Regression selection')
+  assert page.evaluate("""()=>{const a=document.querySelector('#map-scroll').getBoundingClientRect(),b=document.querySelector('.mobile-unit-context').getBoundingClientRect();return a.bottom<=b.top+2}""")
+  page.evaluate("WargameResponsiveShell.setContext()")
+  expect(context).to_be_hidden()
+  assert snapshot(id)==before
+  page.set_viewport_size({'width':1180,'height':820})
+  page.evaluate("WargameResponsiveShell.setPreference('auto')")
+  expect(screen).to_have_count(0)
+  print('PASS mobile viewport, fit modes, map edge reachability and context:',id,flush=True)
  def verify_reference(id):
   before=snapshot(id)
   menu();page.get_by_role('button',name='See TEC',exact=True).click()
@@ -523,6 +562,7 @@ with sync_playwright() as pw:
   if args.evidence_dir:
    page.screenshot(path=str(args.evidence_dir/f'{id}-desktop.png'),full_page=True)
   verify_shell(id);assert snapshot(id)==before
+  verify_mobile_map(id);assert snapshot(id)==before
   # Exercise the shared transport in the actual browser, independent of menu placement.
   with page.expect_download() as export:
    page.evaluate("id=>document.getElementById(id==='battle-for-moscow'?'save-game':'save').click()",id)
