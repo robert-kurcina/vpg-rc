@@ -526,7 +526,7 @@ function renderBattleProposals(){
   check.onchange=()=>{
    if(check.checked&&conflicts(p)){check.checked=false;return;}
    check.checked?selectedBattles.add(key):selectedBattles.delete(key);
-   clear.disabled=!selectedBattles.size;commit.disabled=!selectedBattles.size;syncPhaseBar();
+   clear.disabled=!selectedBattles.size;commit.disabled=!selectedBattles.size;syncPhaseBar();showBoard();
    for(const c of container.querySelectorAll('input[data-battle-key]'))c.disabled=humanActionBlocked()||(!c.checked&&conflicts(JSON.parse(c.dataset.battleKey)));
    note.textContent=`${matched.length} matching battle proposals · ${selectedBattles.size} selected`+
     (matched.length>100?' · showing first 100; filter by defender hex or counter ID':'');
@@ -911,7 +911,7 @@ function refreshAIProgress(force=false){
 function refresh(){
  if(!setupActive&&human&&(aiRunning||autoEligible())){refreshAIProgress();syncAutomatic();return;}
  aiProgressActive=false;
- if(moveSelection){clearActionFilter();}clearMoveSelection();syncCRTControls();syncAutomatic();
+ if(moveSelection||inspectionSelection){clearActionFilter();}clearMoveSelection();syncCRTControls();syncAutomatic();
  if(setupActive){refreshSupportWindow();renderSetup();return}
  if(!human)return;
  renderSetup();view=measured('humanView',()=>human.view(postRollPage));const s=uiSnapshot();
