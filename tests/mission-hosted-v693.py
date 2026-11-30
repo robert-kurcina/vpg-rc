@@ -20,12 +20,10 @@ with sync_playwright() as pw:
   expect(page.locator('[data-mission]')).to_have_count(5)
  def card(id):return page.locator(f'[data-mission="{id}"]')
  def ready(id):
-  if id=='battle-for-moscow':
-   page.wait_for_function('!!window.__nativePreviewReady');page.evaluate('window.__nativePreviewReady')
-  else:
-   page.wait_for_function("!!window.HistoricalBrowserPreview || document.getElementById('status')?.textContent.includes('Source/engine initialization failed')")
-   if not page.evaluate('!!window.HistoricalBrowserPreview'):
-    raise AssertionError(f'{id} initialization failed: {page.locator("#message").inner_text()}')
+  page.wait_for_function("""id=>document.getElementById('mission-loading')?.dataset.state==='error'||(id==='battle-for-moscow'?!!window.__nativePreviewReady:!!window.HistoricalBrowserPreview)""",arg=id)
+  if page.locator('#mission-loading').get_attribute('data-state')=='error':
+   raise AssertionError(f'{id} initialization failed: {page.locator("#mission-loading").inner_text()}')
+  if id=='battle-for-moscow':page.evaluate('window.__nativePreviewReady')
   expect(page.locator('#mission-loading')).to_have_attribute('data-state','ready')
   expect(page.locator('#mission-loading')).to_be_hidden()
   assert page.evaluate("!document.querySelector('main').inert")
