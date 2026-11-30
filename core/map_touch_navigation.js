@@ -32,7 +32,7 @@
    stage.style.width=Math.round(width)+'px';
    stage.style.minWidth='0';stage.style.maxWidth='none';
    const measured=stage.getBoundingClientRect();oldWidth=measured.width;oldHeight=measured.height;
-   if(preserve){
+   if(preserve&&!fitScreen){
     scroll.scrollLeft=Math.max(0,centerX/prevWidth*oldWidth-scroll.clientWidth/2);
     scroll.scrollTop=Math.max(0,centerY/prevHeight*oldHeight-scroll.clientHeight/2);
    }
@@ -42,6 +42,7 @@
    if(mobile()&&!screen.isConnected){fit.textContent='Width';fit.setAttribute('aria-label','Fit map width');toolbar.insertBefore(screen,fit);}
    else if(!mobile()&&screen.isConnected){screen.remove();fit.textContent='Fit';fit.removeAttribute('aria-label');fitScreen=false;}
    screen.setAttribute('aria-pressed',String(fitScreen));
+   fit.setAttribute('aria-pressed',String(!fitScreen&&zoom===MIN));
   }
   function setZoom(next){const value=clamp(next);if(value===zoom&&!fitScreen)return;fitScreen=false;zoom=value;size();}
   fit.addEventListener('click',()=>setZoom(MIN));
