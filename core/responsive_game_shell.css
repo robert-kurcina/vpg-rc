@@ -145,3 +145,73 @@ body[data-layout-mode="mobile"] #mission-phase-bar>#mission-sidebar-toggle{grid-
 body[data-layout-mode="mobile"] #mission-phase-bar:has(>#mission-sidebar-toggle)>#mission-phase-label{grid-column:1;grid-row:1}
 body[data-layout-mode="mobile"] #mission-phase-bar:has(>#mission-sidebar-toggle)>#mission-phase-action{grid-column:2;grid-row:1}
 @media(max-width:540px){body[data-layout-mode="mobile"] #mission-phase-bar:has(>#mission-sidebar-toggle){grid-template-columns:minmax(0,1fr) auto}body[data-layout-mode="mobile"] #mission-phase-bar:has(>#mission-sidebar-toggle)>#mission-phase-action{grid-column:1/-1;grid-row:2;justify-self:end;max-width:none}body[data-layout-mode="mobile"] #mission-phase-bar>#mission-sidebar-toggle{grid-column:2}}
+
+/* Narrow-screen game workspace: retain a compact command strip, and center a
+   fitted board in the available viewport without changing its scroll geometry.
+   Auto margins collapse to zero when the board exceeds the scrollport, so no
+   map edge becomes unreachable at larger zoom levels. */
+body[data-layout-mode="mobile"] .map-scroll{
+ display:flex!important;
+ flex-direction:column;
+ align-items:stretch;
+}
+body[data-layout-mode="mobile"] .map-scroll #map{
+ flex:0 0 auto;
+ margin:auto;
+}
+@media(max-width:540px){
+ body[data-mission-menu-ready="true"][data-layout-mode="mobile"]>header{
+  padding:6px 10px;
+  gap:2px 6px;
+  grid-template-columns:44px minmax(0,1fr) 44px;
+ }
+ body[data-mission-menu-ready="true"][data-layout-mode="mobile"]>header>.mission-history-toolbar{
+  gap:8px;
+ }
+ body[data-mission-menu-ready="true"][data-layout-mode="mobile"]>header>#mission-phase-bar{
+  grid-row:3;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto;
+  column-gap:8px;
+  row-gap:4px;
+  padding-top:5px;
+  min-width:0;
+ }
+ body[data-layout-mode="mobile"] #mission-phase-bar:has(>#mission-sidebar-toggle)>#mission-phase-label{
+  grid-column:1;grid-row:1;
+  min-width:0;
+  font-size:12px;
+ }
+ body[data-layout-mode="mobile"] #mission-phase-bar>#mission-sidebar-toggle{
+  grid-column:2;grid-row:1;
+  min-width:44px;min-height:44px;
+  padding:5px 9px;
+ }
+ body[data-layout-mode="mobile"] #mission-phase-bar:has(>#mission-sidebar-toggle)>#mission-phase-action{
+  grid-column:2;grid-row:2;
+  justify-self:end;
+  max-width:min(44vw,170px);
+  min-height:44px;
+  padding:5px 9px;
+ }
+ body[data-layout-mode="mobile"] #mission-phase-bar>#mission-phase-feedback{
+  grid-column:1;grid-row:2;
+  align-self:center;
+  min-width:0;
+  max-height:2.7em;
+  overflow:auto;
+  font-size:11px;
+ }
+ body[data-layout-mode="mobile"] .map-navigation{
+  right:6px;top:6px;
+ }
+ body[data-layout-mode="mobile"] .map-navigation button{
+  min-width:44px;min-height:44px;
+ }
+}
+@media(max-width:360px){
+ body[data-layout-mode="mobile"] #mission-phase-bar:has(>#mission-sidebar-toggle)>#mission-phase-action{
+  max-width:130px;
+ }
+}
