@@ -240,3 +240,13 @@ body[data-layout-mode="mobile"] #game-sidebar input[type="text"]{min-height:44px
  body[data-layout-mode="mobile"] #mission-phase-bar>#mission-phase-feedback{grid-column:1/-1;grid-row:2;max-height:1.4em}
  body[data-layout-mode="mobile"] .map-navigation{flex-direction:row;top:4px;right:4px;gap:1px;padding:2px}
 }
+
+/* Context strip is a separate flex row, never an overlay over a legal hex. */
+.mobile-unit-context{display:none}
+body[data-layout-mode="mobile"] .board-space{display:flex;flex-direction:column}
+body[data-layout-mode="mobile"] .board-space>.map-scroll{flex:1 1 0;height:auto!important;min-height:0!important}
+body[data-layout-mode="mobile"] .mobile-unit-context:not([hidden]){display:flex;flex:0 0 auto;align-items:center;gap:8px;padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid #b8c6cb;background:#f7f9fa;color:#243642;z-index:2}
+body[data-layout-mode="mobile"] .mobile-unit-summary{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;overflow-wrap:anywhere}
+body[data-layout-mode="mobile"] .mobile-unit-summary strong{font-size:14px}
+body[data-layout-mode="mobile"] .mobile-unit-context button{min-height:44px;min-width:68px;margin:0}
+body[data-layout-mode="mobile"][data-mobile-controls-open="true"] .mobile-unit-context{visibility:hidden}
