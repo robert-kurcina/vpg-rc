@@ -551,7 +551,31 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
     gameRules:{movement:g.rules.movement,combat:g.rules.combat},unitsAtHex:el=>{
      const id=el?.closest?.('[data-native-unit]')?.getAttribute('data-native-unit');
      const u=id?current()?.units.find(x=>x.id===id):null;return u?.position?labelLoc(u.position):null;}});
-   globalThis.WargameTouchMap.mount({scroll:$('map-scroll'),stage:$('map'),toolbar:$('map-navigation'),minimumWidth:0});
+   const drag=Counters.mountMovementDrag({
+    host:$('map-scroll'),
+    identify(node){
+     const element=node.closest('[data-native-unit]'),id=element?.dataset.nativeUnit,u=findUnit(id);
+     if(!element||!u?.position||phase()?.kind!=='move'||humanBlocked()||current().over||!selectable(u))return null;
+     return {element,id,origin:{...u.position},session};
+    },
+    valid:p=>p.session===session&&phase()?.kind==='move'&&!humanBlocked()&&!current().over,
+    select:p=>unitSelect(p.id),
+    destination(node){
+     if(!$('map-scroll').contains(node))return null;
+     const u=findUnit(node?.closest('[data-native-unit]')?.dataset.nativeUnit);
+     if(u?.position)return u.position;
+     const cell=board.cells.find(h=>h.id===node?.closest('[data-board-cell]')?.dataset.boardCell);
+     return cell?.sourceRef||null;
+    },
+    drop(p,to){
+     if(selection[0]!==p.id)return;
+     if(to.x===p.origin.x&&to.y===p.origin.y){cellClick(to.x,to.y,p.id);return;}
+     if(S.legal(session,{type:'move',unitId:p.id}).some(q=>q.x===to.x&&q.y===to.y))cellClick(to.x,to.y);
+     else show('Not a legal destination. Counter returned to origin.',true);
+    },
+    cancel:()=>{if(selection.length&&phase()?.kind==='move')show('Counter returned to origin.');}
+   });
+   globalThis.WargameTouchMap.mount({scroll:$('map-scroll'),stage:$('map'),toolbar:$('map-navigation'),minimumWidth:0,counterDrag:drag});
    globalThis.WargameMissionLoading?.stage('Preparing campaign and legal orders…');
    start();
   }catch(err){globalThis.WargameMissionLoading?.fail(err);$('game-status').textContent='Game unavailable: '+err.message;show(err.message,true);console.error(err);}
