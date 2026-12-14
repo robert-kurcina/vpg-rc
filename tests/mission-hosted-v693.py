@@ -240,6 +240,20 @@ with sync_playwright() as pw:
   counter=page.locator('[data-native-unit="'+order['id']+'"]')
   counter.locator('.counter-hit-area').hover()
   expect(counter).to_have_attribute('data-action-hover','available')
+  # Verify real rendered geometry and computed styling, not only attributes.
+  assert counter.evaluate("""el=>{
+    const frame=el.querySelector('.counter-selection-frame');
+    const original=frame?.previousElementSibling;
+    if(!original||original.parentNode!==frame.parentNode)return false;
+    const keys=['x','y','width','height','rx','ry','transform'];
+    const a=original.getScreenCTM(),b=frame.getScreenCTM();
+    return keys.every(k=>original.getAttribute(k)===frame.getAttribute(k))&&
+      ['a','b','c','d','e','f'].every(k=>Math.abs(a[k]-b[k])<1e-7)&&
+      getComputedStyle(frame).filter==='none'&&
+      getComputedStyle(frame).stroke==='rgb(255, 255, 255)'&&
+      getComputedStyle(frame).pointerEvents==='none'&&
+      el.querySelectorAll('.counter-selection-frame').length===1;
+  }"""), 'Hover outline differs from authored border'
   assert snapshot('battle-for-moscow')==before
   counter.locator('.counter-hit-area').click()
   expect(counter).to_have_attribute('aria-pressed','true')
