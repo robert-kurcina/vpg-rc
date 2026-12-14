@@ -29,7 +29,15 @@ root.addEventListener('error',event=>{
  if(state!=='loading')return;
  const target=event.target;
  if(target?.tagName==='SCRIPT'||target?.tagName==='LINK'&&target.rel==='stylesheet')fail('Unable to load '+(target.src||target.href));
- else if(event instanceof ErrorEvent)fail(event.message);
+ else if(event instanceof ErrorEvent){
+  // Native ResizeObserver delivery diagnostics are recoverable layout events,
+  // not an initialization exception. Do not suppress the browser diagnostic
+  // or ignore a real thrown Error with the same text.
+  const resizeDiagnostic=target===root&&event.error==null&&
+   (event.message==='ResizeObserver loop completed with undelivered notifications.'||
+    event.message==='ResizeObserver loop limit exceeded');
+  if(!resizeDiagnostic)fail(event.message);
+ }
 },true);
 root.addEventListener('unhandledrejection',event=>fail(event.reason));
 root.WargameMissionLoading=Object.freeze({stage,ready,fail,state:()=>state});

@@ -4,7 +4,7 @@
 .map-navigation{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:5px 0 9px}
 .map-navigation button{min-width:45px;min-height:44px;padding:8px 11px;font-size:15px;touch-action:manipulation}
 .map-navigation [data-map-zoom-label]{min-width:53px;display:inline-block;text-align:center;font-variant-numeric:tabular-nums;font-size:13px;font-weight:600}
-.map-scroll{width:100%;overflow:auto;min-width:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:none;border:1px solid #c2cecd;border-radius:4px}
+.map-scroll{width:100%;overflow:auto;scrollbar-gutter:stable;min-width:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:none;border:1px solid #c2cecd;border-radius:4px}
 .map-scroll:focus-visible{outline:3px solid #25709a;outline-offset:2px}
 .map-navigation button:focus-visible,.game-tab-strip button:focus-visible{outline:3px solid #d58c12;outline-offset:2px}
 .touch-map-links{display:none}

@@ -134,18 +134,32 @@
   scroll.addEventListener('touchend',onTouchEnd,{passive:false});
   scroll.addEventListener('touchcancel',onTouchEnd,{passive:false});
   scroll.addEventListener('click',onClickCapture,true);
-  let observer=null;
+  // Never mutate layout during ResizeObserver delivery. Coalesce notifications
+  // into the next frame and skip identical viewport measurements.
+  let observer=null,resizeFrame=null,destroyed=false,lastViewport=null;
+  function viewportKey(){return [scroll.clientWidth,scroll.clientHeight,mobile()].join(':');}
+  function scheduleResize(){
+   if(destroyed||resizeFrame!==null)return;
+   resizeFrame=requestAnimationFrame(()=>{
+    resizeFrame=null;
+    if(destroyed)return;
+    const key=viewportKey();
+    if(key===lastViewport)return;
+    lastViewport=key;size();
+   });
+  }
   if(typeof ResizeObserver==='function'){
-   observer=new ResizeObserver(()=>size());observer.observe(scroll);
-  }else if(typeof window!=='undefined')window.addEventListener('resize',()=>size());
-  size({preserve:false});
+   observer=new ResizeObserver(scheduleResize);observer.observe(scroll);
+  }
+  if(typeof window!=='undefined')window.addEventListener('resize',scheduleResize);
+  size({preserve:false});lastViewport=viewportKey();
   // On map-first touch screens, begin at the board's horizontal center rather
   // than its extreme left edge (some historical boards have large empty corners).
   // Desktop and the five-map viewer retain their established starting position.
   if(globalThis.WargameResponsiveShell?.getMode?.()==='mobile' && scroll.scrollWidth>scroll.clientWidth){
    scroll.scrollLeft=Math.round((scroll.scrollWidth-scroll.clientWidth)/2);
   }
-  return Object.freeze({getZoom:()=>zoom,setZoom,fit:()=>setZoom(MIN),refresh:()=>size(),destroy:()=>{observer?.disconnect();scroll.removeEventListener('touchstart',onTouchStart);scroll.removeEventListener('touchmove',onTouchMove);scroll.removeEventListener('touchend',onTouchEnd);scroll.removeEventListener('touchcancel',onTouchEnd);scroll.removeEventListener('click',onClickCapture,true);screen.remove();reminder.remove();if(reminderTimeout!==null)clearTimeout(reminderTimeout)}});
+  return Object.freeze({getZoom:()=>zoom,setZoom,fit:()=>setZoom(MIN),refresh:()=>size(),destroy:()=>{if(destroyed)return;destroyed=true;observer?.disconnect();if(resizeFrame!==null)cancelAnimationFrame(resizeFrame);if(typeof window!=='undefined')window.removeEventListener('resize',scheduleResize);scroll.removeEventListener('touchstart',onTouchStart);scroll.removeEventListener('touchmove',onTouchMove);scroll.removeEventListener('touchend',onTouchEnd);scroll.removeEventListener('touchcancel',onTouchEnd);scroll.removeEventListener('click',onClickCapture,true);screen.remove();reminder.remove();if(reminderTimeout!==null)clearTimeout(reminderTimeout)}});
  }
  return Object.freeze({MIN,MAX,STEP,clamp,mount});
 });

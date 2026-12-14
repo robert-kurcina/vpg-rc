@@ -1,6 +1,9 @@
 (function(){
 'use strict';const E=window.WargameCore,$=id=>document.getElementById(id);let game=null,state=null,chosen=[],highlights=[],setupMode=false,inspectedUnit=null;const stackView=WargameStackView.create();let supportWindow=null;
-const center=(x,y)=>window.WargamePresentation.genericCenter(x,y),ns='http://www.w3.org/2000/svg';
+// The odd columns extend 35.5 units above the first even-column center.
+ // Reserve top padding in the lab only; all terrain, counters and hit targets
+ // use the same translated center. Historical source geometry is unchanged.
+const center=(x,y)=>{const p=window.WargamePresentation.genericCenter(x,y);return {x:p.x,y:p.y+24};},ns='http://www.w3.org/2000/svg';
 function node(tag,attrs={},text=null){const n=document.createElementNS(ns,tag);if(tag==='text')n.setAttribute('pointer-events','none');for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!=null)n.textContent=text;return n;}
 function show(text){$('selection').textContent=text;}
 function factionColor(side){return game?.game.factions.find(f=>f.id===side)?.color||(['#2363ac','#b44643'][game.game.factions.findIndex(f=>f.id===side)]||'#64748b');}
@@ -58,12 +61,12 @@ function clickHex(x,y,shift=false,clickedId=null){
   clearSelection();}
  render();}
 function render(){if(!game||!state)return;
- const svg=$('board');svg.replaceChildren();svg.setAttribute('viewBox',`0 0 ${100+game.map.width*63} ${110+game.map.height*71}`);
+ const svg=$('board');svg.replaceChildren();svg.setAttribute('viewBox',`0 0 ${100+game.map.width*63} ${134+game.map.height*71}`);
  // One renderer for every configurable game: no alternate generated/manual hex map.
  {
   const tileBoard=WargameTerrainAdapter.nativeBoard(game,center,{artworkSource:'supplied'}),theme='kiev';
   const tex=WargamePresentation.textures();
-  const width=100+game.map.width*63,height=110+game.map.height*71;
+  const width=100+game.map.width*63,height=134+game.map.height*71;
   // Presentation assets never enter the rules engine or influence movement/CRT.
   const markup=HexTerrainTiles.svgMap(tileBoard,WargamePresentation.options('generic',{id:game.game.id+'-shared',theme,textures:tex,width,height,rx:42,ry:42,tileOpacity:1,tileFit:'stretch',showGrid:$('terrain-grid-toggle')?.checked===true,showNumbers:$('terrain-number-toggle')?.checked===true}));
   const parsed=new DOMParser().parseFromString(markup,'image/svg+xml');
