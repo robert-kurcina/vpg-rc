@@ -234,13 +234,18 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
      class:o.type==='restore'?'native-resupply-halo':'native-rebuild-halo','pointer-events':'none'}));
    }
   }
-  if(phase()?.kind==='combat'&&combatTarget&&!current().declarationLocked){
-   const target=findUnit(combatTarget),at=target?.position?pos(target.position.x,target.position.y):null;
-   if(at)layer.append(mkSvg('circle',{cx:at[0],cy:at[1],r:34,class:'native-defender-halo','pointer-events':'none'}));
-   for(const id of CombatUI.adjacent(session,combatTarget)){
-    const unit=findUnit(id),center=pos(unit.position.x,unit.position.y);
-    if(center)layer.append(mkSvg('circle',{cx:center[0],cy:center[1],r:26,class:'native-attacker-halo','pointer-events':'none'}));
+  if(phase()?.kind==='combat'){
+   const s=current(),hex=id=>{const u=findUnit(id);return u?.position?boardByHex.get(hexKey(u.position.x,u.position.y))?.id:null;};
+   const groups={committed:s.declarations.flatMap(d=>[...d.attackers,d.defender]).map(hex)};
+   if(!s.declarationLocked&&!humanBlocked()&&!s.over){
+    groups.attacker=selection.map(hex);
+    if(combatTarget){groups.defender=[hex(combatTarget)];groups.candidate=CombatUI.adjacent(session,combatTarget).map(hex);}
+    else if(selection.length&&!defenderFirst()){
+     groups.target=s.units.filter(u=>u.position&&u.strength!=='dead'&&E.unitSide(u)!==s.side&&!E.support(u)&&CombatUI.legal(session,u.id,selection)).map(u=>hex(u.id));
+    }
    }
+   const markup=Counters.combatHexSvg(board.cells,groups,c=>T.hexPoints(mapBase.rx,mapBase.ry).map(([dx,dy])=>[c.pixelCenter[0]+dx,c.pixelCenter[1]+dy]));
+   if(markup)layer.insertAdjacentHTML('beforeend',markup);
   }
   const activated=Activation?.native(current(),phase())||new Set();
   const counterSize=Counters.sizeForHexHeight(Math.sqrt(3)*mapBase.ry)*(displayControl?Display.counterScale(displayControl.get()):1);

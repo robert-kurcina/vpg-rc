@@ -116,6 +116,15 @@ function render(){if(!game||!state)return;
    svg.insertBefore(envelope.firstElementChild,svg.querySelector('[data-layer="city-labels"]')||null);
   }
  }
+ if(!setupMode&&!state.over&&E.currentPhase(game,state)?.kind==='combat'){
+  const board=WargameTerrainAdapter.nativeBoard(game,center,{artworkSource:'supplied'});
+  const byPosition=new Map(board.cells.map(c=>[c.sourceRef.x+','+c.sourceRef.y,c.id]));
+  const hex=id=>{const u=state.units.find(v=>v.id===id);return u?.position?byPosition.get(u.position.x+','+u.position.y):null;};
+  const groups={committed:(state.declarations||[]).flatMap(d=>[...d.attackers,d.defender]).map(hex)};
+  if(!state.declarationLocked)groups.attacker=chosen.map(hex);
+  const markup=WargameCounterVisuals.combatHexSvg(board.cells,groups,c=>HexTerrainTiles.hexPoints(42,42).map(([dx,dy])=>[c.pixelCenter[0]+dx,c.pixelCenter[1]+dy]));
+  if(markup){const envelope=node('g');envelope.innerHTML=markup;svg.insertBefore(envelope.firstElementChild,svg.querySelector('[data-layer="city-labels"]')||null);}
+ }
  // Common counter component, placed below topmost city labels (layer 16).
  const counters=stackView.orderUnits(state.units.filter(u=>u.position&&u.strength!=='dead'&&!E.support(u))).map(u=>({
   ...u, army:E.unitSide(u),counter:u.counter||{},
@@ -258,7 +267,7 @@ $('terrain-tiles-toggle')?.addEventListener('change',()=>render());
 $('terrain-number-toggle')?.addEventListener('change',()=>{const layer=$('board').querySelector('[data-overlay="hex-numbers"]');if(layer)layer.style.display=$('terrain-number-toggle').checked?'inline':'none';else render();});
 $('terrain-grid-toggle')?.addEventListener('change',()=>{const layer=$('board').querySelector('[data-layer="hex-grid"]');if(layer)layer.style.display=$('terrain-grid-toggle').checked?'inline':'none';else render();});
 document.addEventListener('keydown',e=>{
- if(e.defaultPrevented||e.key!=='Escape'||!game||!state||setupMode||E.currentPhase(game,state)?.kind!=='move'||!chosen.length)return;
+ if(e.defaultPrevented||e.key!=='Escape'||!game||!state||setupMode||!['move','combat'].includes(E.currentPhase(game,state)?.kind)||!chosen.length)return;
  clearSelection();show('Selection cleared.');render();
 });
 $('restart').addEventListener('click',()=>{if(game){state=E.start(game,7041);stackView.reset();setupMode=false;clearSelection();show('Game reset');render();}});
