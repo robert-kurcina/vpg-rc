@@ -15,6 +15,9 @@ missions=['battle-for-moscow','arduous','leningrad','kiev','kiev-odessa']
 with sync_playwright() as pw:
  browser=pw.chromium.launch(headless=True,executable_path=args.chromium,args=['--no-sandbox','--disable-dev-shm-usage']);context=browser.new_context(viewport={'width':1180,'height':820});page=context.new_page();page.set_default_timeout(60000)
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+ page.add_init_script("""window.__uatResizeDiagnostics=[];
+ window.addEventListener('error',e=>{if(e.message==='ResizeObserver loop completed with undelivered notifications.'||
+ e.message==='ResizeObserver loop limit exceeded')window.__uatResizeDiagnostics.push(e.message);});""")
  page.goto(args.url,wait_until='domcontentloaded')
  def selector():
   expect(page.locator('[data-mission]')).to_have_count(5)
@@ -133,6 +136,7 @@ with sync_playwright() as pw:
   page.set_viewport_size({'width':1180,'height':820})
   page.evaluate("WargameResponsiveShell.setPreference('auto')")
   expect(screen).to_have_count(0)
+  assert page.evaluate('window.__uatResizeDiagnostics')==[], (id,'real observer delivery diagnostic')
   print('PASS mobile viewport, fit modes, map edge reachability and context:',id,flush=True)
  def verify_touch_navigation(id):
   # Real Chromium touch input through CDP, not DOM-dispatched TouchEvents.
