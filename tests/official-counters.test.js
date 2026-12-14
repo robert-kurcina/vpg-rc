@@ -85,7 +85,7 @@ for(const kind of C.KINDS){
  const face=roleTag(template[kind],'primary');
  const attr=(tag,key)=>Number(tag.match(new RegExp('\\b'+key+'="([^"]+)"'))?.[1]);
  const gap=-outline.x;
- assert(gap>0&&outline.y===-gap);
+ assert.equal(outline.x,0);assert.equal(outline.y,0);assert.equal(gap,0);
  assert.equal(outline.width,attr(face,'width')+2*gap);
  assert.equal(outline.height,attr(face,'height')+2*gap);
  assert(Math.abs(outline.rx-attr(face,'rx')-gap)<1e-6);
