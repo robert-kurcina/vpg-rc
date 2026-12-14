@@ -35,6 +35,7 @@ with sync_playwright() as pw:
     page.set_viewport_size({'width': 1180, 'height': 820})
     for directory, occupied in [('frontier-stacks-lab', True), ('kiev-exceptions-lab', False)]:
         page.locator(f'[data-directory="{directory}"]').click()
+        expect(page.locator(f'[data-directory="{directory}"]')).to_have_class('game-card active')
         air = page.locator('#board [data-unit-id="air1"][data-support-hex="0,1"]')
         expect(air).to_have_count(1)
         assert air.evaluate("""(el,occupied)=>{
@@ -56,5 +57,22 @@ with sync_playwright() as pw:
         expect(page.locator('#selection')).to_contain_text('air1')
         assert page.locator('#log').inner_text() == before
         print('PASS support marker positioning and independent inspection:', directory, flush=True)
+    # Reopen the actual stacked scenario and select its visual top counter.
+    page.locator('[data-directory="frontier-stacks-lab"]').click()
+    expect(page.locator('[data-directory="frontier-stacks-lab"]')).to_have_class('game-card active')
+    ground=page.locator('#board [data-stack-key="0,1"]')
+    expect(ground).to_have_count(2)
+    top=ground.last.get_attribute('data-unit-id')
+    lower=ground.first.get_attribute('data-unit-id')
+    before=page.locator('#log').inner_text()
+    selected=page.locator(f'#board [data-unit-id="{top}"] [data-interaction="counter-body"]')
+    selected.click()
+    expect(page.locator('#selection')).to_contain_text('legal destinations')
+    assert ground.last.get_attribute('data-unit-id')==top
+    selected.click()
+    expect(page.locator('#selection')).to_contain_text('Stack order swapped')
+    assert ground.last.get_attribute('data-unit-id')==lower
+    assert page.locator('#log').inner_text()==before
+    print('PASS same-origin click swaps adjacent ground counters without an order', flush=True)
     assert not errors, errors
     browser.close()
