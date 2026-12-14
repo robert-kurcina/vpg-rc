@@ -15,12 +15,12 @@ const PALETTES=Object.freeze({battleForMoscow:Object.freeze({
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toFixed(3);
 // All five official templates normalize their primary rounded rectangle to
-// (0,0,50,50), with the same authored elliptical corner radii. Expand the
-// silhouette by a small constant offset rather than rounding a square frame.
-const COUNTER_FACE_RX=6.8689141,COUNTER_FACE_RY=8.2653484,COUNTER_OUTLINE_GAP=2;
+// (0,0,50,50), with the same authored elliptical corner radii. The UI
+// stroke follows the face boundary directly, with no separate clearance.
+const COUNTER_FACE_RX=6.8689141,COUNTER_FACE_RY=8.2653484,COUNTER_OUTLINE_GAP=0;
 function counterOutlineGeometry(){
  const gap=COUNTER_OUTLINE_GAP;
- return {x:-gap,y:-gap,width:50+2*gap,height:50+2*gap,rx:COUNTER_FACE_RX+gap,ry:COUNTER_FACE_RY+gap};
+ return {x:0,y:0,width:50+2*gap,height:50+2*gap,rx:COUNTER_FACE_RX+gap,ry:COUNTER_FACE_RY+gap};
 }
 function counterOutlineAttributes(){return Object.entries(counterOutlineGeometry()).map(([k,v])=>k+'="'+fmt(v)+'"').join(' ');}
 // One counter-to-hex geometry standard across every historical map.
