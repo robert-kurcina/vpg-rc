@@ -228,8 +228,10 @@ function mountMovementDrag({host,identify,select,valid,destination,drop,cancel=(
 // Movement-envelope presentation only. Adjacency is supplied by the board's
 // canonical topology, never inferred by comparing projected pixel distances.
 // vertices are clockwise E, SE, SW, W, NW, NE; each exposed side is drawn once.
-function movementEnvelope(cells,selected,neighbor,vertices){
- const wanted=new Set(selected),visible=cells.filter(c=>wanted.has(c.id));
+function movementEnvelope(cells,selected,neighbor,vertices,origin=null){
+ const wanted=new Set(selected);
+ if(origin!=null)wanted.add(origin);
+ const visible=cells.filter(c=>wanted.has(c.id));
  const ids=new Set(visible.map(c=>c.id));
  const directions=['SE','S','SW','NW','N','NE'];
  const fills=[],edges=[];
@@ -242,8 +244,8 @@ function movementEnvelope(cells,selected,neighbor,vertices){
  }
  return {fills,edges};
 }
-function movementEnvelopeSvg(cells,selected,neighbor,vertices){
- const {fills,edges}=movementEnvelope(cells,selected,neighbor,vertices);
+function movementEnvelopeSvg(cells,selected,neighbor,vertices,origin=null){
+ const {fills,edges}=movementEnvelope(cells,selected,neighbor,vertices,origin);
  if(!fills.length)return '';
  const color='#176db0',point=p=>p.map(fmt).join(',');
  return '<g data-movement-envelope="true" aria-hidden="true" pointer-events="none">'+
