@@ -18,3 +18,28 @@ assert.equal(swapBelow(units,'absent'),null);
 assert.deepEqual(ids(units),['a','b','c']);
 assert.deepEqual(ids(orderedStack(units,['c','gone','c','a'])),['c','a','b']);
 console.log('PASS shared movement click intent and adjacent immutable stack swap');
+
+const {movementEnvelope,movementEnvelopeSvg}=require('../core/counter_visuals');
+const T=require('../core/terrain_tiles');
+const cells=[];
+for(let column=1;column<=5;column++)for(let row=1;row<=5;row++)cells.push({id:T.cellId(column,row),column,row});
+const neighbor=(c,d)=>T.neighbor(c,d,{});
+const vertices=c=>T.hexPoints(42,42).map(([x,y])=>[x+c.column*63,y+c.row*73]);
+const center=cells.find(c=>c.column===3&&c.row===3);
+const adjacent=T.DIRS.map(d=>neighbor(center,d));
+const envelope=ids=>movementEnvelope(cells,ids,neighbor,vertices);
+assert.equal(envelope([center.id]).edges.length,6);
+assert.equal(envelope([center.id,adjacent[0]]).edges.length,10);
+assert.equal(envelope([cells[0].id,cells.at(-1).id]).edges.length,12);
+assert.equal(envelope(adjacent).edges.length,24); // exterior 18 + hole 6
+assert.equal(envelope([center.id,...adjacent]).edges.length,18);
+assert.equal(envelope([center.id,center.id,'missing']).fills.length,1);
+assert.equal(envelope([]).edges.length,0);
+const ring=envelope(adjacent);
+assert.equal(ring.edges.filter(e=>neighbor(cells.find(c=>c.id===e.id),e.dir)===center.id).length,6);
+const svg=movementEnvelopeSvg(cells,[center.id,...adjacent],neighbor,vertices);
+assert.equal((svg.match(/data-movement-fill=/g)||[]).length,7);
+assert.equal((svg.match(/data-movement-perimeter=/g)||[]).length,1);
+assert.ok(svg.includes('pointer-events="none"'));
+assert.equal(movementEnvelopeSvg(cells,[],neighbor,vertices),'');
+console.log('PASS topology-derived movement envelope including holes and disconnected regions');

@@ -400,6 +400,9 @@ function showBoard(){
  svg+='</g><g id="playable-hex-hits">';
  const battleHexes=new Set(setupActive||humanActionBlocked()?[]:actionList.filter(a=>a.action?.type==='select-battle').map(a=>a.action.defenderHex));
  const moveHexes=new Set((setupActive||humanActionBlocked()?[]:movesFor(moveSelection)).map(a=>a.request.path.at(-1)));
+ const vertices=c=>[[37.55,0],[18.78,33.18],[-18.78,33.18],[-37.55,0],[-18.78,-33.18],[18.78,-33.18]]
+  .map(([dx,dy])=>[c.pixelCenter[0]+dx*radius,c.pixelCenter[1]+dy*radius]);
+ svg+=Art.movementEnvelopeSvg(cells,moveHexes,(c,d)=>root.HexTerrainTiles.neighbor(c,d,map.geometry),vertices);
  for(const c of cells){const [x,y]=c.pixelCenter;
   const marked=eligible?.has(c.id)===true;
   const kind=buildup.mode==='entry'&&buildup.entryByHex[c.id]?'entry':
@@ -416,7 +419,7 @@ function showBoard(){
   ].map(([dx,dy])=>(x+dx*radius).toFixed(2)+','+(y+dy*radius).toFixed(2)).join(' ');
   const isMove=moveHexes.has(c.id);
   const isBattle=battleHexes.has(c.id);
-  const highlighted=marked||!!kind||isSupport||isRetreat||isMove||isBattle;
+  const highlighted=marked||!!kind||isSupport||isRetreat||isBattle;
   if(highlighted)svg+='<polygon class="hex-highlight-pulse'+(isRetreat?' retreat-highlight':'')+(isSupportTarget?' highlight-selected':'')+'" aria-hidden="true" points="'+points+'"></polygon>';
   svg+='<polygon class="hex-hit'+(marked?' setup-eligible-hex':'')+(isMove?' movement-target-hex':'')+(isBattle?' battle-target-hex':'')+(kind?' buildup-'+kind+'-hex':'')+(isSupport?' support-target-hex':'')+(isSupportTarget?' support-target-selected':'')+(isRetreat?' retreat-target-hex':'')+(isRetreat&&RetreatMap.atDestination(retreatMap,c.id).includes(retreatSelection)?' retreat-target-selected':'')+'" data-hex="'+enc(c.id)+'" data-setup-eligible="'+marked+'"'+
    (isRetreat?' data-retreat-target="'+enc(c.id)+'"':isSupport?' data-support-target="'+enc(c.id)+'"':kind?' data-buildup-action="'+kind+'"':'')+

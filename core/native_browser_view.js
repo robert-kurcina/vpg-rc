@@ -210,7 +210,13 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    badge.append(mkSvg('circle',{cx:bx,cy:by,r,fill:city.owner==='german'?'#284b74':'#963d3d',stroke:'white','stroke-width':1}));
    const label=mkSvg('text',{x:bx,y:by,dy:'.34em','text-anchor':'middle','font-size':r*1.4,'font-weight':'bold',fill:'white'});label.textContent=city.owner==='german'?'G':'S';badge.append(label);layer.append(badge);
   }
-  for(const {x,y} of legalCells){const center=pos(x,y);if(!center)continue;
+  if(phase()?.kind==='move'){
+   const ids=legalCells.map(q=>boardByHex.get(hexKey(q.x,q.y))?.id).filter(Boolean);
+   const markup=Counters.movementEnvelopeSvg(board.cells,ids,(c,d)=>T.neighbor(c,d,board.geometry),
+    c=>T.hexPoints(mapBase.rx,mapBase.ry).map(([dx,dy])=>[c.pixelCenter[0]+dx,c.pixelCenter[1]+dy]));
+   if(markup)layer.insertAdjacentHTML('beforeend',markup);
+  }
+  if(phase()?.kind!=='move')for(const {x,y} of legalCells){const center=pos(x,y);if(!center)continue;
    layer.append(mkSvg('circle',{cx:center[0],cy:center[1],r:31,
     class:phase()?.kind==='reinforcement'?'native-reinforcement-halo':'native-option-halo','pointer-events':'none'}));
   }
