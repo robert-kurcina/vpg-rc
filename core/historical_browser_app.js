@@ -409,7 +409,9 @@ function showBoard(){
   .map(([dx,dy])=>[c.pixelCenter[0]+dx*radius,c.pixelCenter[1]+dy*radius]);
  svg+=Art.movementEnvelopeSvg(cells,moveHexes,(c,d)=>root.HexTerrainTiles.neighbor(c,d,map.geometry),vertices,origin);
  if(!setupActive&&snapshot.phaseKind==='combat'){
-  const groups={committed:[...battleHexes]};
+  const resolved=new Set((snapshot.combat?.resolved||[]).map(e=>e.battle?.defenderHex));
+  const pending=(snapshot.combat?.declaration?.battles||[]).filter(b=>!resolved.has(b.defenderHex));
+  const groups={committed:[...battleHexes,...pending.flatMap(b=>[b.defenderHex,...b.attackers.map(id=>state.units[id]?.hex)])]};
   if(!humanActionBlocked()){
    const selected=[...selectedBattles].map(k=>JSON.parse(k));
    groups.attacker=selected.flatMap(b=>b.attackers).map(id=>state.units[id]?.hex);
