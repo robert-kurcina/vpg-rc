@@ -254,7 +254,12 @@ with sync_playwright() as pw:
   counter.locator('.counter-hit-area').click()
   expect(counter).to_have_attribute('aria-pressed','true')
   expect(page.locator('[data-movement-envelope]')).to_have_count(1)
-  assert page.locator('[data-movement-fill]').count()==page.locator('.native-board-hit[tabindex="0"]').count()
+  # The origin joins the visual envelope but is not a legal destination.
+  origin=page.evaluate("""id=>{const u=__nativePreview.getSession().state.units.find(u=>u.id===id);
+    return String(u.position.x+1).padStart(2,'0')+String(u.position.y+1).padStart(2,'0')}""",order['id'])
+  expect(page.locator(f'[data-movement-fill="{origin}"]')).to_have_count(1)
+  assert page.locator('[data-movement-fill]').count()==page.locator('.native-board-hit[tabindex="0"]').count()+1
+  assert page.locator(f'[data-board-cell="{origin}"][tabindex="0"]').count()==0
   expect(page.locator('[data-movement-perimeter]')).to_have_attribute('vector-effect','non-scaling-stroke')
   destination=page.locator('.native-board-hit[tabindex="0"]').first
   destination.click()
@@ -327,9 +332,10 @@ with sync_playwright() as pw:
   page.mouse.move(ax,ay);page.mouse.down();page.mouse.move(bx,by,steps=8)
   expect(page.locator('[data-counter-drag-preview]')).to_be_visible()
   assert snapshot(id)['state']==before['state']
+  assert page.evaluate("""([x,y,id])=>document.elementFromPoint(x,y)?.closest('[data-native-unit]')?.dataset.nativeUnit===id""",[bx,by,order['other']]), 'Drag preview intercepted destination hit test'
   page.mouse.up()
   expect(page.locator('[data-counter-drag-preview]')).to_have_count(0)
-  assert snapshot(id)['state']==after['state']
+  assert snapshot(id)['state']==after['state'], page.locator('#message').inner_text()
   # Escape during a drag must leave the authoritative state untouched.
   page.locator('#undo').click();assert snapshot(id)['state']==before['state']
   source.scroll_into_view_if_needed();target.scroll_into_view_if_needed()

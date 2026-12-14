@@ -43,3 +43,11 @@ assert.equal((svg.match(/data-movement-perimeter=/g)||[]).length,1);
 assert.ok(svg.includes('pointer-events="none"'));
 assert.equal(movementEnvelopeSvg(cells,[],neighbor,vertices),'');
 console.log('PASS topology-derived movement envelope including holes and disconnected regions');
+
+// Origin is a visual member, not a destination or an additional legal action.
+const destinations=[adjacent[0]];
+assert.equal(movementEnvelope(cells,[],neighbor,vertices,center.id).edges.length,6);
+assert.equal(movementEnvelope(cells,destinations,neighbor,vertices,center.id).edges.length,10);
+assert.equal(movementEnvelope(cells,[center.id],neighbor,vertices,center.id).fills.length,1);
+assert.deepEqual(destinations,[adjacent[0]]);
+assert.ok(movementEnvelopeSvg(cells,[],neighbor,vertices,center.id).includes('data-movement-fill="'+center.id+'"'));

@@ -103,12 +103,14 @@ function render(){if(!game||!state)return;
   }
  }
 
- if(!setupMode&&E.currentPhase(game,state)?.kind==='move'&&highlights.length){
+ const movementUnit=state.units.find(u=>u.id===chosen[0]);
+ if(!setupMode&&!state.over&&E.currentPhase(game,state)?.kind==='move'&&movementUnit?.position){
   const board=WargameTerrainAdapter.nativeBoard(game,center,{artworkSource:'supplied'});
   const keys=new Set(highlights.map(v=>v.x+','+v.y));
+  const origin=board.cells.find(c=>c.sourceRef.x===movementUnit.position.x&&c.sourceRef.y===movementUnit.position.y)?.id;
   const ids=board.cells.filter(c=>keys.has(c.sourceRef.x+','+c.sourceRef.y)).map(c=>c.id);
   const markup=WargameCounterVisuals.movementEnvelopeSvg(board.cells,ids,(c,d)=>HexTerrainTiles.neighbor(c,d,board.geometry),
-   c=>HexTerrainTiles.hexPoints(42,42).map(([dx,dy])=>[c.pixelCenter[0]+dx,c.pixelCenter[1]+dy]));
+   c=>HexTerrainTiles.hexPoints(42,42).map(([dx,dy])=>[c.pixelCenter[0]+dx,c.pixelCenter[1]+dy]),origin);
   if(markup){
    const envelope=node('g');envelope.innerHTML=markup;
    svg.insertBefore(envelope.firstElementChild,svg.querySelector('[data-layer="city-labels"]')||null);
