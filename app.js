@@ -292,6 +292,24 @@ $('combat-command').addEventListener('click',()=>{
  }
  clearSelection();render();
 });
+WargameCounterVisuals.mountActionHover({
+ host:$('board'),selector:'[data-stack-key][data-unit-id]',identify:n=>n.dataset.unitId,
+ blocked:()=>!game||!state||state.over,
+ availability(id){
+  const u=state.units.find(v=>v.id===id),kind=E.currentPhase(game,state)?.kind;
+  if(!u?.position||u.strength==='dead'||E.support(u))return null;
+  if(setupMode)return E.legalSetupPositions(game,state,id).length?'available':null;
+  if(kind==='move'&&E.unitSide(u)===state.side)return E.legalMoves(game,state,id).length?'available':null;
+  if(kind==='replacement'&&E.unitSide(u)===state.side)return E.replacementOptions(game,state).some(o=>o.type==='restore'&&o.id===id)?'available':null;
+  // Test declarations on detached state: never mutate the live lab or roll dice.
+  if(kind==='combat'&&!state.declarationLocked&&E.currentPhase(game,state).declarationMode==='simultaneous'){
+   const legal=(ids,target)=>E.declareCombat(game,JSON.parse(JSON.stringify(state)),ids,target);
+   if(E.unitSide(u)!==state.side)return chosen.length&&legal(chosen,id)?'target':null;
+   return state.units.some(v=>v.position&&v.strength!=='dead'&&!E.support(v)&&E.unitSide(v)!==state.side&&E.distance(u.position.x,u.position.y,v.position.x,v.position.y)===1&&legal([id],v.id))?'available':null;
+  }
+  return null;
+ }
+});
 const labDrag=WargameCounterVisuals.mountMovementDrag({
  host:$('board'),
  identify(node){
@@ -311,7 +329,7 @@ const labDrag=WargameCounterVisuals.mountMovementDrag({
   const id=node?.closest('[data-unit-id]')?.dataset.unitId;
   if(id)return state.units.find(u=>u.id===id)?.position||null;
   const hex=node?.closest('[data-hex-id]')?.dataset.hexId;
-  return hex&&/^\\d{4}$/.test(hex)?{x:Number(hex.slice(0,2))-1,y:Number(hex.slice(2))-1}:null;
+  return hex&&/^\d{4}$/.test(hex)?{x:Number(hex.slice(0,2))-1,y:Number(hex.slice(2))-1}:null;
  },
  drop(p,to){
   if(chosen[0]!==p.id)return;
