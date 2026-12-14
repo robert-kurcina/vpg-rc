@@ -189,7 +189,10 @@ function mountMovementDrag({host,identify,select,valid,destination,drop,cancel=(
    preview.dataset.counterDragPreview='true';
    Object.assign(preview.style,{position:'fixed',pointerEvents:'none',zIndex:'2000',opacity:'.72',width:b.width+'px',height:b.height+'px',transform:'translate(-50%,-50%)'});
    preview.append(clone);document.body.append(preview);
-   p.dragging=true;host.setPointerCapture?.(e.pointerId);select(p.info);
+   p.dragging=true;
+   try{host.setPointerCapture?.(e.pointerId);}catch(_){/* document listeners still own release */}
+   select(p.info);
+   if(pending!==p||!preview)return;
   }
   preview.style.left=e.clientX+'px';preview.style.top=e.clientY+'px';
   if(e.cancelable)e.preventDefault();
@@ -211,7 +214,7 @@ function mountMovementDrag({host,identify,select,valid,destination,drop,cancel=(
    suppressed=null;e.preventDefault();e.stopImmediatePropagation();
   }
  }
- function key(e){if(e.key==='Escape'&&pending){abort();e.preventDefault();}}
+ function key(e){if(e.key==='Escape'&&pending){abort();e.preventDefault();e.stopPropagation();}}
  // Listen on document for second contacts and releases outside the board.
  host.addEventListener('pointerdown',down);
  document.addEventListener('pointerdown',e=>{if(!host.contains(e.target)&&e.pointerType==='touch'&&pending){contacts.add(e.pointerId);abort();}});
