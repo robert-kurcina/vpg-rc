@@ -431,7 +431,11 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    scroll.append(Display.renderCRT(rules.combat.table,rules.combat.crtVariant||'standard'));holder.append(scroll);
    add('p',(rules.combat.crtVariant==='advanced'?'Advanced CRT (user-supplied eight-column matrix). ':'Standard B4M CRT. ')+'Attacks below the active CRT minimum cannot be declared.');
   }
-  for(const button of document.querySelectorAll('[data-reference]')){
+  document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.key!=='Escape'||phase()?.kind!=='move'||!selection.length)return;
+  cleanSelection();show('Selection cleared.');render();
+ });
+ for(const button of document.querySelectorAll('[data-reference]')){
    const active=button.dataset.reference===referenceTab;
    button.setAttribute('aria-selected',String(active));button.classList.toggle('active',active);
   }
