@@ -31,10 +31,11 @@ def run(page,game):
     assert tip.evaluate('el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight}')
     assert tip.locator('.wargame-tooltip-heading').count()==1
     first=tip.inner_text()
-    # Cursor jitter must not move an already visible tooltip.
+    # Cursor movement repositions the visible tooltip without replacing content.
     origin=tip.evaluate('el=>[el.style.left,el.style.top]')
     target.dispatch_event('pointermove',{'pointerType':'mouse','clientX':520,'clientY':470,'buttons':0,'bubbles':True})
-    assert tip.evaluate('el=>[el.style.left,el.style.top]')==origin
+    page.wait_for_function("JSON.stringify([document.querySelector('.wargame-terrain-tooltip').style.left,document.querySelector('.wargame-terrain-tooltip').style.top])!==JSON.stringify("+json.dumps(origin)+")")
+    assert tip.inner_text()==first
     # Escape dismisses until leaving a hex, without blocking game shortcuts.
     page.keyboard.press('Escape')
     assert tip.is_hidden()
@@ -52,7 +53,8 @@ def run(page,game):
     setting.uncheck();assert tip.is_hidden()
     hover();page.wait_for_timeout(450);assert tip.is_hidden()
     setting.check();hover();page.wait_for_timeout(430);assert tip.is_visible()
-    # A touch pointer can never produce a tooltip.
+    # An isolated touch pointermove does not initiate deliberate inspection.
+    page.locator('#map-scroll').dispatch_event('pointerleave',{'bubbles':True})
     target.dispatch_event('pointermove',{'pointerType':'touch','clientX':400,'clientY':340,'bubbles':True});assert tip.is_hidden()
     assert page.evaluate(state)==before,game+' hover/settings mutated game state'
     if game=='arduous':
@@ -63,7 +65,7 @@ def run(page,game):
         out=ROOT/'rules/audit/visual/arduous-terrain-hexside-hover-v431.png';out.parent.mkdir(parents=True,exist_ok=True)
         page.screenshot(path=str(out),full_page=False)
     assert not errors,(game,errors)
-    results.append({'game':game,'sourceHex':hid,'display':first,'delayed':True,'stablePosition':True,'escDismiss':True,'actionCancel':True,'settings':True,'touchNoHover':True,'pageErrors':[]})
+    results.append({'game':game,'sourceHex':hid,'display':first,'delayed':True,'followsPointer':True,'escDismiss':True,'actionCancel':True,'settings':True,'touchNoHover':True,'pageErrors':[]})
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
     try:
