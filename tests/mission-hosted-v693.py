@@ -332,9 +332,10 @@ with sync_playwright() as pw:
   page.mouse.move(ax,ay);page.mouse.down();page.mouse.move(bx,by,steps=8)
   expect(page.locator('[data-counter-drag-preview]')).to_be_visible()
   assert snapshot(id)['state']==before['state']
+  assert page.evaluate("""([x,y,id])=>document.elementFromPoint(x,y)?.closest('[data-native-unit]')?.dataset.nativeUnit===id""",[bx,by,order['other']]), 'Drag preview intercepted destination hit test'
   page.mouse.up()
   expect(page.locator('[data-counter-drag-preview]')).to_have_count(0)
-  assert snapshot(id)['state']==after['state']
+  assert snapshot(id)['state']==after['state'], page.locator('#message').inner_text()
   # Escape during a drag must leave the authoritative state untouched.
   page.locator('#undo').click();assert snapshot(id)['state']==before['state']
   source.scroll_into_view_if_needed();target.scroll_into_view_if_needed()
