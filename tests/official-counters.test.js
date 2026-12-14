@@ -78,3 +78,23 @@ assert(C.piece(b1).includes('data-damaged="true"'));
 p.units.units.find(u=>u.id==='r1').strength='reduced';assert.throws(()=>E.validatePackage(p),/cannot start reduced/);
 p.units.units.find(u=>u.id==='r1').strength='full';p.units.units.find(u=>u.id==='r1').stepLoss='arbitrary';assert.throws(()=>E.validatePackage(p),/Unsupported stepLoss/);
 console.log('Official counter source hash, 5 designs, 8 NATO glyphs, numeral faces, colors, damage visibility, stacking, one-hit removal and combat transitions passed.');
+
+// The outer UI frame follows the authored face rather than a square bbox.
+const outline=C.counterOutlineGeometry();
+for(const kind of C.KINDS){
+ const face=roleTag(template[kind],'primary');
+ const attr=(tag,key)=>Number(tag.match(new RegExp('\\b'+key+'="([^"]+)"'))?.[1]);
+ const gap=-outline.x;
+ assert(gap>0&&outline.y===-gap);
+ assert.equal(outline.width,attr(face,'width')+2*gap);
+ assert.equal(outline.height,attr(face,'height')+2*gap);
+ assert(Math.abs(outline.rx-attr(face,'rx')-gap)<1e-6);
+ assert(Math.abs(outline.ry-attr(face,'ry')-gap)<1e-6);
+ for(const selected of [false,true]){
+  const frame=C.piece({...two,counter:{template:kind}},0,0,'#aaa',{selected}).match(/<rect class="counter-selection-frame"[^>]*>/)[0];
+  for(const key of ['x','y','width','height','rx','ry'])assert(Math.abs(attr(frame,key)-outline[key])<.001,kind+' '+key);
+  assert(frame.includes('pointer-events="none"'));
+  assert(frame.includes('stroke="'+(selected?'#f1b932':'transparent')+'"'));
+ }
+}
+console.log('PASS all five counter selection frames follow authored face silhouette');
