@@ -225,5 +225,31 @@ function mountMovementDrag({host,identify,select,valid,destination,drop,cancel=(
  document.addEventListener('keydown',key,true);window.addEventListener('blur',abort);
  return Object.freeze({owns:()=>!!pending,abort});
 }
-return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer,movementClick,orderedStack,swapBelow,mountMovementDrag});
+// Movement-envelope presentation only. Adjacency is supplied by the board's
+// canonical topology, never inferred by comparing projected pixel distances.
+// vertices are clockwise E, SE, SW, W, NW, NE; each exposed side is drawn once.
+function movementEnvelope(cells,selected,neighbor,vertices){
+ const wanted=new Set(selected),visible=cells.filter(c=>wanted.has(c.id));
+ const ids=new Set(visible.map(c=>c.id));
+ const directions=['SE','S','SW','NW','N','NE'];
+ const fills=[],edges=[];
+ for(const c of visible){
+  const points=vertices(c);
+  fills.push({id:c.id,points});
+  directions.forEach((dir,i)=>{
+   if(!ids.has(neighbor(c,dir)))edges.push({id:c.id,dir,points:[points[i],points[(i+1)%6]]});
+  });
+ }
+ return {fills,edges};
+}
+function movementEnvelopeSvg(cells,selected,neighbor,vertices){
+ const {fills,edges}=movementEnvelope(cells,selected,neighbor,vertices);
+ if(!fills.length)return '';
+ const color='#176db0',point=p=>p.map(fmt).join(',');
+ return '<g data-movement-envelope="true" aria-hidden="true" pointer-events="none">'+
+ fills.map(f=>'<polygon data-movement-fill="'+safe(f.id)+'" points="'+f.points.map(point).join(' ')+'" fill="'+color+'" fill-opacity=".24" stroke="none"/>').join('')+
+ '<path data-movement-perimeter="true" d="'+edges.map(e=>'M'+point(e.points[0])+' L'+point(e.points[1])).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
+ '</g>';
+}
+return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer,movementClick,orderedStack,swapBelow,mountMovementDrag,movementEnvelope,movementEnvelopeSvg});
 });
