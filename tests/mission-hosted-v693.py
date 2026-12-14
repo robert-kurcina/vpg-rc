@@ -770,7 +770,7 @@ with sync_playwright() as pw:
   browser.close()
   raise SystemExit(0)
  for id in missions:
-  expect(card(id).locator('[data-status]')).to_have_text('No local save')
+  resume_modal();expect(card(id).locator('[data-status]')).to_have_text('No local save')
   launch_mission(id);ready(id);before=snapshot(id)
   if args.evidence_dir:
    page.screenshot(path=str(args.evidence_dir/f'{id}-desktop.png'),full_page=True)
@@ -828,7 +828,7 @@ with sync_playwright() as pw:
   resume_mission('battle-for-moscow');ready('battle-for-moscow');assert snapshot('battle-for-moscow')==expected
   leave('Discard unsaved progress');print('PASS actual real-origin Moscow terminal mission and exact restoration',flush=True)
  resume_mission('battle-for-moscow');ready('battle-for-moscow');menu();page.once('dialog',lambda d:d.accept());page.get_by_role('button',name='Abandon Mission',exact=True).click();selector()
- expect(card('battle-for-moscow').locator('[data-status]')).to_have_text('No local save')
+ resume_modal();expect(card('battle-for-moscow').locator('[data-status]')).to_have_text('No local save')
  for id in missions[1:]:resume_modal();expect(card(id).locator('[data-resume]')).to_be_visible()
  assert not errors,errors
  print('PASS confirmed abandonment is mission-scoped; four other real-origin saves preserved')
