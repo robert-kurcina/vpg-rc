@@ -184,6 +184,11 @@ function mountMovementDrag({host,identify,select,valid,destination,drop,cancel=(
    const art=p.info.element.querySelector('.official-counter')||p.info.element;
    const b=art.getBoundingClientRect(),clone=art.cloneNode(true);
    clone.removeAttribute('transform');
+   // Explicit hit areas in the cloned artwork must not intercept elementFromPoint.
+   for(const n of [clone,...clone.querySelectorAll('*')]){
+    n.setAttribute('pointer-events','none');n.style.setProperty('pointer-events','none','important');
+   }
+   clone.removeAttribute('data-unit-id');
    preview=document.createElementNS('http://www.w3.org/2000/svg','svg');
    preview.setAttribute('viewBox','-2 -2 54 54');preview.setAttribute('aria-hidden','true');
    preview.dataset.counterDragPreview='true';
