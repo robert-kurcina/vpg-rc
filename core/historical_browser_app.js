@@ -408,6 +408,16 @@ function showBoard(){
  const vertices=c=>[[37.55,0],[18.78,33.18],[-18.78,33.18],[-37.55,0],[-18.78,-33.18],[18.78,-33.18]]
   .map(([dx,dy])=>[c.pixelCenter[0]+dx*radius,c.pixelCenter[1]+dy*radius]);
  svg+=Art.movementEnvelopeSvg(cells,moveHexes,(c,d)=>root.HexTerrainTiles.neighbor(c,d,map.geometry),vertices,origin);
+ if(!setupActive&&snapshot.phaseKind==='combat'){
+  const groups={committed:[...battleHexes]};
+  if(!humanActionBlocked()){
+   const selected=[...selectedBattles].map(k=>JSON.parse(k));
+   groups.attacker=selected.flatMap(b=>b.attackers).map(id=>state.units[id]?.hex);
+   groups.defender=selected.map(b=>b.defenderHex);
+   groups.target=(view?.proposals||[]).map(b=>b.defenderHex);
+  }
+  svg+=Art.combatHexSvg(cells,groups,vertices);
+ }
  for(const c of cells){const [x,y]=c.pixelCenter;
   const marked=eligible?.has(c.id)===true;
   const kind=buildup.mode==='entry'&&buildup.entryByHex[c.id]?'entry':
@@ -424,7 +434,7 @@ function showBoard(){
   ].map(([dx,dy])=>(x+dx*radius).toFixed(2)+','+(y+dy*radius).toFixed(2)).join(' ');
   const isMove=moveHexes.has(c.id);
   const isBattle=battleHexes.has(c.id);
-  const highlighted=marked||!!kind||isSupport||isRetreat||isBattle;
+  const highlighted=marked||!!kind||isSupport||isRetreat;
   if(highlighted)svg+='<polygon class="hex-highlight-pulse'+(isRetreat?' retreat-highlight':'')+(isSupportTarget?' highlight-selected':'')+'" aria-hidden="true" points="'+points+'"></polygon>';
   svg+='<polygon class="hex-hit'+(marked?' setup-eligible-hex':'')+(isMove?' movement-target-hex':'')+(isBattle?' battle-target-hex':'')+(kind?' buildup-'+kind+'-hex':'')+(isSupport?' support-target-hex':'')+(isSupportTarget?' support-target-selected':'')+(isRetreat?' retreat-target-hex':'')+(isRetreat&&RetreatMap.atDestination(retreatMap,c.id).includes(retreatSelection)?' retreat-target-selected':'')+'" data-hex="'+enc(c.id)+'" data-setup-eligible="'+marked+'"'+
    (isRetreat?' data-retreat-target="'+enc(c.id)+'"':isSupport?' data-support-target="'+enc(c.id)+'"':kind?' data-buildup-action="'+kind+'"':'')+
@@ -532,7 +542,7 @@ function renderBattleProposals(){
   (matched.length>100?' · showing first 100; filter by defender hex or counter ID':'');
  container.appendChild(note);
  const clear=document.createElement('button');clear.type='button';clear.textContent='Clear battle selection';clear.id='clear-battle-selection';clear.disabled=!selectedBattles.size||humanActionBlocked();
- clear.onclick=()=>{selectedBattles.clear();renderBattleProposals();};container.appendChild(clear);
+ clear.onclick=()=>{selectedBattles.clear();renderBattleProposals();showBoard();};container.appendChild(clear);
  const commit=$('commit-battles');commit.disabled=!selectedBattles.size||humanActionBlocked();syncPhaseBar();
  const conflicts=p=>[...selectedBattles].some(k=>{const b=JSON.parse(k);return k!==JSON.stringify(p)&&(b.defenderHex===p.defenderHex||b.attackers.some(id=>p.attackers.includes(id)));});
  for(const p of matched.slice(0,100)){
@@ -1205,6 +1215,7 @@ async function start(){
   if(document.documentElement.dataset.missionId)root.WargameMissionStorage?.mountToolbar({undo:$('undo'),redo,settings:()=>selectPanel('settings')});
   syncHistory();
   $('filter').oninput=()=>{clearMoveSelection();query=$('filter').value;renderActions();renderBattleProposals();showBoard()};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selectedBattles.size&&!setupActive&&!humanActionBlocked()){clearBattleSelection();renderActions();renderBattleProposals();showBoard();}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(moveSelection||inspectionSelection)){clearMoveSelection();clearActionFilter();renderActions();showBoard();}});
   $('buildup-operation').onchange=()=>{buildupMode=$('buildup-operation').value;buildupSlot=null;buildupReserve=null;renderBuildupControls();showBoard()};
   $('buildup-target').onchange=()=>{
@@ -1278,7 +1289,7 @@ async function start(){
   });
   $('commit-battles').onclick=()=>{
    const battles=[...selectedBattles].map(x=>JSON.parse(x));
-   if(battles.length&&choose({type:'combat',action:{type:'commit-battles',battles}}))selectedBattles.clear();
+   if(battles.length&&choose({type:'combat',action:{type:'commit-battles',battles}})){selectedBattles.clear();renderBattleProposals();showBoard();}
   };
   $('post-roll-previous').onclick=()=>{if(!postRollLoading&&postRollPage>0){postRollPage--;retreatSelection=null;message('');refresh()}};
   $('post-roll-cancel').onclick=()=>{
