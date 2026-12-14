@@ -452,11 +452,13 @@ with sync_playwright() as pw:
     if snap()['phaseKind']=='special-movement':break
     if view().get('proposals'):
      # A real checked proposal is a presentation-only selection.
-     page.locator('#mission-phase-action').click()
+     before_selection=snapshot(id)
+     page.evaluate("WargameResponsiveShell.openAt('battle-choices')")
+     expect(toggle).to_have_attribute('aria-expanded','true')
+     assert snapshot(id)==before_selection
      proposal=page.locator('#battle-proposals input[data-battle-key]').first
      expect(proposal).to_be_visible()
      battle=json.loads(proposal.get_attribute('data-battle-key'))
-     before_selection=snapshot(id)
      attacker_hexes={snap()['state']['units'][u]['hex'] for u in battle['attackers']}
      proposal.check()
      for h in attacker_hexes:
