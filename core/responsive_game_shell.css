@@ -125,7 +125,8 @@ body[data-layout-mode="mobile"]>header:has(#mission-phase-bar){max-height:none!i
 @media(max-width:540px){body[data-mission-menu-ready="true"]>header>#mission-phase-bar{grid-row:3}#mission-phase-label{font-size:12px}#mission-phase-action{min-height:44px;max-width:145px}}
 
 /* Visible keyboard focus on actual interactive SVG targets. */
-.native-counter-layer:focus-visible,.native-board-hit:focus-visible,#counter-overlay [role="button"]:focus-visible{outline:2px solid #25669a;outline-offset:2px}
+.native-board-hit:focus-visible,#counter-overlay [role="button"]:not(.official-counter):focus-visible{outline:2px solid #25669a;outline-offset:2px}
+.native-counter-layer:focus-visible,#counter-overlay .official-counter:focus-visible{outline:none}
 
 /* Shared settings categories; the underlying controls retain their original IDs. */
 .settings-category{border:1px solid #cbd6db;border-radius:5px;margin:0 0 10px;background:#fff;color:#203640}
