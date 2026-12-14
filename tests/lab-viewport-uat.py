@@ -30,5 +30,31 @@ with sync_playwright() as pw:
                 });
             }"""), (directory, width, height)
         print('PASS complete lab map hex geometry:', directory, flush=True)
+    # A free support marker is centered; a marker sharing a ground stack
+    # remains inside its own hex and can be inspected without a ground order.
+    page.set_viewport_size({'width': 1180, 'height': 820})
+    for directory, occupied in [('frontier-stacks-lab', True), ('kiev-exceptions-lab', False)]:
+        page.locator(f'[data-directory="{directory}"]').click()
+        air = page.locator('#board [data-unit-id="air1"][data-support-hex="0,1"]')
+        expect(air).to_have_count(1)
+        assert air.evaluate("""(el,occupied)=>{
+            const svg=el.ownerSVGElement;
+            const hex=svg.querySelector('[data-hex-id="0102"] [data-interaction="hex-body"]');
+            const hit=el.querySelector('[data-interaction="counter-body"]');
+            const transform=hex.getScreenCTM().inverse().multiply(hit.getScreenCTM());
+            const points=[[0,0],[50,0],[50,50],[0,50]]
+                .map(([x,y])=>new DOMPoint(x,y).matrixTransform(transform));
+            if(!points.every(p=>hex.isPointInFill(p)))return false;
+            const middle=new DOMPoint(25,25).matrixTransform(transform);
+            const b=hex.getBBox();
+            return Math.abs(middle.x-(b.x+b.width/2))<.1 &&
+                (occupied?middle.y>b.y+b.height/2:Math.abs(middle.y-(b.y+b.height/2))<.1);
+        }""", occupied), directory
+        before = page.locator('#log').inner_text()
+        air.focus()
+        page.keyboard.press('Enter')
+        expect(page.locator('#selection')).to_contain_text('air1')
+        assert page.locator('#log').inner_text() == before
+        print('PASS support marker positioning and independent inspection:', directory, flush=True)
     assert not errors, errors
     browser.close()
