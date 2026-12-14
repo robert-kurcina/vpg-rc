@@ -45,7 +45,7 @@ function mount(rootElement,board,{onChange=()=>{}}={}){
   ['largerCounters','Larger counters (125%)'],
   ['showCoast','Show Coast'],
   ['coastWavelets','Render Coast wavelets'],
-  ['terrainTooltips','Terrain and effects on desktop hover'],
+  ['terrainTooltips','Terrain and effects (hover or touch hold)'],
   ['cityOwnership','Show city ownership markers']
  ];
  rootElement.replaceChildren();
