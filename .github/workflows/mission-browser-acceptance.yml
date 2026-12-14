@@ -313,6 +313,16 @@ jobs:
         run: |
           mkdir -p browser-evidence
           python tests/mission-hosted-v693.py --url http://127.0.0.1:8765/russian-campaign/index.html --evidence-dir browser-evidence --terminal-save "${RUNNER_TEMP}/moscow-terminal.json"
+      - name: Verify mechanics-lab viewport geometry on source origin
+        run: |
+          python -m http.server 8766 --bind 127.0.0.1 > "${RUNNER_TEMP}/lab-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:8766/mechanics-lab.html; then break; fi
+            sleep 1
+          done
+          python tests/lab-viewport-uat.py
       - name: Preserve generated split package
         if: always()
         uses: actions/upload-artifact@v6
