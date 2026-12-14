@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 560 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
+Revision 561 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
 
 ## Accepted scope
 
@@ -66,6 +66,8 @@ PR81 CI run 49378667200: eight jobs passed; hosted browser failed at Arduous bat
 Author UAT 2026-12-14: counter outer border must match the authored rounded counter silhouette, not a nearly square bounding rectangle. All five counter templates share 50×50 face geometry and elliptical corner radii 6.8689141/8.2653484. Author clarified zero gap: shared counter selection/hover/focus frame uses the exact normalized face rectangle (0,0,50,50) and original corner radii without expansion. Stroke is centered on the counter edge; no separate floating outline. Remove rectangular browser focus outline for official counters only; retain visible shaped keyboard focus and selected color precedence. Hex-level movement/combat overlays remain hex-shaped. Source artwork, hit geometry and rules unchanged. All-template zero-gap geometry assertions added; browser/physical visual confirmation pending. PR82 CI run 49381094522 passed. Historical all-route drag qualification remains open.
 
 Author UAT: terrain tooltip must follow mouse or touch and point toward the latest contact. Replace previous stationary-per-hex behavior. Preserve existing desktop dwell, update pointer and panel at most once per animation frame, measure only on content change, retain viewport-aware placement and noninteractive overlay. For touch use stationary terrain hold (380 ms) then drag to inspect; ordinary immediate drag pans or moves counters, pinch cancels inspection, release cannot issue an order. Touch hold is the chosen arbitration policy, not an additional gameplay mode. Update existing stable-position regressions and hosted five-route pointer tracking assertions. PR83 run 49389228058 passed. Physical touch tracking, cancellation and edge placement require device UAT; no local browser execution. All-route counter drag qualification remains open.
+
+Author UAT follow-up: zero-gap normalized frame still appeared incorrect in screenshot. Supersede the normalized rectangle with an exact clone of the original authored black border rectangle, inserted beside that border inside the same SVG transform hierarchy. No separate coordinate/radius constants, expansion, inset or hover drop-shadow. Retain state colors, pointer-inertness and independent hex overlays. Tests compare all five templates' exact border attributes and adjacency, plus real Chromium screen transform and computed hover style on Moscow. PR84 run 49394355611 passed. Actual screenshot appearance requires renewed author UAT; CI pending for this correction. Do not claim root cause of the screenshot proven until observed in the deployed browser.
 
 ### Research-derived candidates — DEFERRED pending explicit author approval
 

@@ -14,15 +14,18 @@ const PALETTES=Object.freeze({battleForMoscow:Object.freeze({
 })});
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toFixed(3);
-// All five official templates normalize their primary rounded rectangle to
-// (0,0,50,50), with the same authored elliptical corner radii. The UI
-// stroke follows the face boundary directly, with no separate clearance.
-const COUNTER_FACE_RX=6.8689141,COUNTER_FACE_RY=8.2653484,COUNTER_OUTLINE_GAP=0;
-function counterOutlineGeometry(){
- const gap=COUNTER_OUTLINE_GAP;
- return {x:0,y:0,width:50+2*gap,height:50+2*gap,rx:COUNTER_FACE_RX+gap,ry:COUNTER_FACE_RY+gap};
+// Reuse the actual authored black face border in its original SVG group.
+// The shadow rectangle is intentionally excluded (stroke-width 5, opacity .5).
+// Cloning beside the original preserves every ancestor transform verbatim.
+function withInteractionBorder(body,selected){
+ const borders=[...body.matchAll(/<rect\b[^>]*\/>/g)].filter(m=>
+  /stroke:#000000;stroke-width:1;/.test(m[0])&&/width="50"/.test(m[0])&&/height="50"/.test(m[0])&&/rx="/.test(m[0])&&/ry="/.test(m[0]));
+ if(borders.length!==1)throw Error('Expected exactly one authored counter face border');
+ const original=borders[0][0];
+ const geometry=original.replace(/\sstyle="[^"]*"/,'').replace(/\/>$/,'');
+ const frame=geometry+' class="counter-selection-frame" data-interaction-border="true" fill="none" stroke="'+(selected?'#f1b932':'transparent')+'" stroke-width="2.6" pointer-events="none"/>';
+ return body.replace(original,original+frame);
 }
-function counterOutlineAttributes(){return Object.entries(counterOutlineGeometry()).map(([k,v])=>k+'="'+fmt(v)+'"').join(' ');}
 // One counter-to-hex geometry standard across every historical map.
 // Baseline is the approved B4M shared browser: 46 units against a 101.9-unit
 // high flat-topped hex (ry=58.83199243042287, vertical extent sqrt(3)*ry).
@@ -119,7 +122,7 @@ function piece(u,x=0,y=0,factionColor='#909f97',{width=46,height=46,selected=fal
  // Phase activation is a pointer-inert overlay, never source counter art.
  const badge=activated?'<g class="counter-activation-badge" data-phase-activated="true" pointer-events="none" aria-hidden="true"><circle cx="47" cy="4.5" r="6.5" fill="#ffffff" stroke="#235a46" stroke-width="1.7"/><path d="M43.9 4.5 L46.2 6.8 L50.2 2.2" fill="none" stroke="#235a46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>':'';
  return `<g class="counter-vector official-counter" style="user-select:none;-webkit-user-select:none" data-unit-id="${id}" data-counter-template="${m.kind}" data-damaged="${m.damaged?'true':'false'}" data-nato-active="${m.nato||''}" data-side="${side}" data-layer-order="15" transform="translate(${fmt(x)},${fmt(y)}) scale(${fmt(width/50)},${fmt(height/50)})">`+
- body+`<rect class="counter-hit-area" data-interaction="counter-body" x="0" y="0" width="50" height="50" fill="transparent" stroke="none" pointer-events="all"/>`+`<rect class="counter-selection-frame" ${counterOutlineAttributes()} fill="none" stroke="${selected?'#f1b932':'transparent'}" stroke-width="2.6" pointer-events="none"/>`+
+ withInteractionBorder(body,selected)+`<rect class="counter-hit-area" data-interaction="counter-body" x="0" y="0" width="50" height="50" fill="transparent" stroke="none" pointer-events="all"/>`+
  `<title>${id} — ${m.kind}${m.damaged?' (damaged)':''}</title>${badge}</g>`;
 }
 function layer(units,centerFor,factionColor,{width=44,height=44,selectedIds=[],activatedIds=[],stackOffsetX=7,stackOffsetY=6}={}){
@@ -298,7 +301,7 @@ function combatHexSvg(cells,groups,vertices){
 function mountActionHover({host,selector,identify,availability,blocked=()=>false}){
  const cache=new WeakMap();let active=null,focused=null,pressed=false;
  const style=document.createElement('style');
- style.textContent='[data-action-hover] .counter-selection-frame,[data-action-focus] .counter-selection-frame{stroke:#fff;stroke-width:3;paint-order:stroke;filter:drop-shadow(0 0 1px #17232b) drop-shadow(0 0 1px #17232b)}[data-action-hover="target"] .counter-selection-frame,[data-action-focus="target"] .counter-selection-frame{stroke:#ffaba7}[data-action-hover]{cursor:pointer} [data-action-hover] .counter-selection-frame:not([stroke="transparent"]),[data-action-focus] .counter-selection-frame:not([stroke="transparent"]){stroke:#f1b932}.official-counter:focus-visible,.native-counter-layer:focus-visible{outline:none}.official-counter:focus-visible .counter-selection-frame[stroke="transparent"],.native-counter-layer:focus-visible .counter-selection-frame[stroke="transparent"]{stroke:#25669a;stroke-width:3}.official-counter:focus-visible .counter-selection-frame:not([stroke="transparent"]),.native-counter-layer:focus-visible .counter-selection-frame:not([stroke="transparent"]){stroke:#f1b932}';
+ style.textContent='[data-action-hover] .counter-selection-frame,[data-action-focus] .counter-selection-frame{stroke:#fff;stroke-width:3;paint-order:stroke;filter:none}[data-action-hover="target"] .counter-selection-frame,[data-action-focus="target"] .counter-selection-frame{stroke:#ffaba7}[data-action-hover]{cursor:pointer} [data-action-hover] .counter-selection-frame:not([stroke="transparent"]),[data-action-focus] .counter-selection-frame:not([stroke="transparent"]){stroke:#f1b932}.official-counter:focus-visible,.native-counter-layer:focus-visible{outline:none}.official-counter:focus-visible .counter-selection-frame[stroke="transparent"],.native-counter-layer:focus-visible .counter-selection-frame[stroke="transparent"]{stroke:#25669a;stroke-width:3}.official-counter:focus-visible .counter-selection-frame:not([stroke="transparent"]),.native-counter-layer:focus-visible .counter-selection-frame:not([stroke="transparent"]){stroke:#f1b932}';
  document.head.append(style);
  const nodeFor=n=>n?.closest?.(selector);
  function role(node){
@@ -325,5 +328,5 @@ function mountActionHover({host,selector,identify,availability,blocked=()=>false
  window.addEventListener('blur',()=>{release();clearHover();clearFocus();});
  return Object.freeze({clear:()=>{clearHover();clearFocus();}});
 }
-return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer,movementClick,orderedStack,swapBelow,mountMovementDrag,movementEnvelope,movementEnvelopeSvg,combatHexes,combatHexSvg,mountActionHover,counterOutlineGeometry});
+return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer,movementClick,orderedStack,swapBelow,mountMovementDrag,movementEnvelope,movementEnvelopeSvg,combatHexes,combatHexSvg,mountActionHover});
 });
