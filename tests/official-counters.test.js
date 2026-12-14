@@ -79,22 +79,21 @@ p.units.units.find(u=>u.id==='r1').strength='reduced';assert.throws(()=>E.valida
 p.units.units.find(u=>u.id==='r1').strength='full';p.units.units.find(u=>u.id==='r1').stepLoss='arbitrary';assert.throws(()=>E.validatePackage(p),/Unsupported stepLoss/);
 console.log('Official counter source hash, 5 designs, 8 NATO glyphs, numeral faces, colors, damage visibility, stacking, one-hit removal and combat transitions passed.');
 
-// The outer UI frame follows the authored face rather than a square bbox.
-const outline=C.counterOutlineGeometry();
+// Interaction stroke must reuse the exact authored black border and its
+// transform hierarchy, not merely agree with a synthetic bounding rectangle.
 for(const kind of C.KINDS){
- const face=roleTag(template[kind],'primary');
- const attr=(tag,key)=>Number(tag.match(new RegExp('\\b'+key+'="([^"]+)"'))?.[1]);
- const gap=-outline.x;
- assert.equal(outline.x,0);assert.equal(outline.y,0);assert.equal(gap,0);
- assert.equal(outline.width,attr(face,'width')+2*gap);
- assert.equal(outline.height,attr(face,'height')+2*gap);
- assert(Math.abs(outline.rx-attr(face,'rx')-gap)<1e-6);
- assert(Math.abs(outline.ry-attr(face,'ry')-gap)<1e-6);
+ const borders=[...template[kind].matchAll(/<rect\b[^>]*\/>/g)].map(m=>m[0]).filter(t=>/stroke:#000000;stroke-width:1;/.test(t)&&t.includes('width="50"')&&t.includes('height="50"'));
+ assert.equal(borders.length,1,kind);
+ const original=borders[0];
  for(const selected of [false,true]){
-  const frame=C.piece({...two,counter:{template:kind}},0,0,'#aaa',{selected}).match(/<rect class="counter-selection-frame"[^>]*>/)[0];
-  for(const key of ['x','y','width','height','rx','ry'])assert(Math.abs(attr(frame,key)-outline[key])<.001,kind+' '+key);
+  const rendered=C.piece({...two,counter:{template:kind}},0,0,'#aaa',{selected});
+  const frames=[...rendered.matchAll(/<rect\b[^>]*class="counter-selection-frame"[^>]*\/>/g)].map(m=>m[0]);
+  assert.equal(frames.length,1,kind);
+  const frame=frames[0],attr=(tag,key)=>tag.match(new RegExp('\\b'+key+'="([^"]+)"'))?.[1];
+  for(const key of ['x','y','width','height','rx','ry','transform'])assert.equal(attr(frame,key),attr(original,key),kind+' '+key);
+  assert(rendered.includes(original+frame),'Interaction stroke is not adjacent to the authored border in its original group');
   assert(frame.includes('pointer-events="none"'));
   assert(frame.includes('stroke="'+(selected?'#f1b932':'transparent')+'"'));
  }
 }
-console.log('PASS all five counter selection frames follow authored face silhouette');
+console.log('PASS all five interaction strokes reuse authored border and transforms');
