@@ -51,3 +51,13 @@ assert.equal(movementEnvelope(cells,destinations,neighbor,vertices,center.id).ed
 assert.equal(movementEnvelope(cells,[center.id],neighbor,vertices,center.id).fills.length,1);
 assert.deepEqual(destinations,[adjacent[0]]);
 assert.ok(movementEnvelopeSvg(cells,[],neighbor,vertices,center.id).includes('data-movement-fill="'+center.id+'"'));
+
+const {combatHexes,combatHexSvg}=require('../core/counter_visuals');
+const combatGroups={attacker:[center.id,center.id],candidate:[center.id,adjacent[0]],target:[adjacent[1]],defender:[adjacent[1]],committed:[adjacent[2]]};
+const combat=Object.fromEntries(combatHexes(cells,combatGroups,vertices).map(h=>[h.id,h.kind]));
+assert.deepEqual(combat,{[center.id]:'attacker',[adjacent[0]]:'candidate',[adjacent[1]]:'defender',[adjacent[2]]:'committed'});
+const combatMarkup=combatHexSvg(cells,combatGroups,vertices);
+assert.equal((combatMarkup.match(/data-combat-hex=/g)||[]).length,4);
+assert.ok(combatMarkup.includes('pointer-events="none"'));
+assert.equal(combatHexSvg(cells,{},vertices),'');
+console.log('PASS combat overlay deduplication and visual-state precedence');
