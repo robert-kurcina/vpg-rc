@@ -109,6 +109,9 @@ function clearSupportSelection(){supportSelection=null;supportTargetHex=null;}
 function clearPostRollSelection(){postRollPage=0;retreatSelection=null;}
 function syncDeploymentRandom(){setupMaster=human.missionSeed();setupDraws=human.deploymentDraws();}
 function refreshSetupSelection(){setupSelection=null;message('');refresh();}
+function canSelectMovement(unit){
+ return !!unit?.hex&&!['eliminated','dead'].includes(unit.strengthStatus)&&!setupActive&&!humanActionBlocked()&&!uiSnapshot()?.cursor.complete&&['movement','special-movement'].includes(view?.phaseKind)&&unit.owner===uiSnapshot()?.actor;
+}
 function movesFor(id){return actionList.filter(a=>a.type==='declare-ground-move'&&a.request?.unitId===id);}
 function clearMoveSelection(){moveSelection=null;moveDestination=null;inspectionSelection=null;}
 function cityLedgerView(state,map){
@@ -263,7 +266,7 @@ function piece(unit,x,y,index,total,activated=false,isStackTop=false,extraToolti
  // CSS can identify the visually uppermost counter; the source counter art
  // itself is never modified. SVG title supplies an accessible hover hint.
  return art.replace('class="counter-vector official-counter"',
-  'class="counter-vector official-counter'+(isStackTop?' buildup-stack-top':'')+'"'+(setupActive||movesFor(unit.id).length?' role="button" tabindex="0" aria-label="'+enc('Select counter '+unit.id)+'"':''))
+  'class="counter-vector official-counter'+(isStackTop?' buildup-stack-top':'')+'"'+(setupActive||canSelectMovement(unit)?' role="button" tabindex="0" aria-label="'+enc('Select counter '+unit.id)+'"':''))
   .replace('<title>','<title>'+(extraTooltip?enc(extraTooltip)+' · ':'') );
 }
 function stackAt(hex,units){
@@ -399,10 +402,12 @@ function showBoard(){
  }
  svg+='</g><g id="playable-hex-hits">';
  const battleHexes=new Set(setupActive||humanActionBlocked()?[]:actionList.filter(a=>a.action?.type==='select-battle').map(a=>a.action.defenderHex));
- const moveHexes=new Set((setupActive||humanActionBlocked()?[]:movesFor(moveSelection)).map(a=>a.request.path.at(-1)));
+ const movementUnit=state.units?.[moveSelection];
+ const origin=canSelectMovement(movementUnit)?movementUnit.hex:null;
+ const moveHexes=new Set((origin?movesFor(moveSelection):[]).map(a=>a.request.path.at(-1)));
  const vertices=c=>[[37.55,0],[18.78,33.18],[-18.78,33.18],[-37.55,0],[-18.78,-33.18],[18.78,-33.18]]
   .map(([dx,dy])=>[c.pixelCenter[0]+dx*radius,c.pixelCenter[1]+dy*radius]);
- svg+=Art.movementEnvelopeSvg(cells,moveHexes,(c,d)=>root.HexTerrainTiles.neighbor(c,d,map.geometry),vertices);
+ svg+=Art.movementEnvelopeSvg(cells,moveHexes,(c,d)=>root.HexTerrainTiles.neighbor(c,d,map.geometry),vertices,origin);
  for(const c of cells){const [x,y]=c.pixelCenter;
   const marked=eligible?.has(c.id)===true;
   const kind=buildup.mode==='entry'&&buildup.entryByHex[c.id]?'entry':
@@ -1142,7 +1147,7 @@ async function start(){
    host:$('map-scroll'),
    identify(node){
     const element=node.closest('[data-unit-id]'),id=element?.dataset.unitId;
-    if(!element||!human||setupActive||humanActionBlocked()||supportSelection||!movesFor(id).length)return null;
+    if(!element||!human||supportSelection||!canSelectMovement(uiSnapshot().state.units[id]))return null;
     const u=uiSnapshot().state.units[id];
     return u?.hex?{element,id,origin:u.hex,human}:null;
    },
@@ -1253,7 +1258,7 @@ async function start(){
    if(moveSelection&&hex&&!unit){message('This hex is not a legal destination for the selected counter. Choose a highlighted hex, or press Escape to cancel.');return true;}
    const term=hex&&view?.phaseKind==='combat'&&view.proposals?.some(p=>p.defenderHex===hex)?hex:unit?.getAttribute('data-unit-id')||hex;
    if(term){
-    const next=!humanActionBlocked()&&unit&&movesFor(term).length?term:null;
+    const next=unit&&canSelectMovement(current.state.units[term])?term:null;
     if(next&&moveSelection===next){clearMoveSelection();clearActionFilter();message('Selection cleared.');}
     else{clearMoveSelection();moveSelection=next;inspectionSelection=unit?.getAttribute('data-unit-id')||null;query=term;$('filter').value=term;message(next?'Counter selected. Choose a highlighted destination.':view?.phaseKind==='combat'?'Filtered combat choices for '+term+'.':'Selected '+term+' for inspection; no movement action selected.');}
     renderActions();renderBattleProposals();showBoard();
