@@ -15,6 +15,7 @@
     "tests/mission-random-v629.test.js",
     "tests/historical-human-decision-gateway-v401.test.js",
     "tests/historical-autoplay-contract-v399.test.js",
-    "tests/historical-fleet-budget-scope-v643.test.js"
+    "tests/historical-fleet-budget-scope-v643.test.js",
+    "tests/counter-movement-intent-uat.test.js"
   ]
 }
