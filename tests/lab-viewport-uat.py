@@ -60,7 +60,13 @@ with sync_playwright() as pw:
     # Reopen the actual stacked scenario and select its visual top counter.
     page.locator('[data-directory="frontier-stacks-lab"]').click()
     expect(page.locator('[data-directory="frontier-stacks-lab"]')).to_have_class('game-card active')
-    ground=page.locator('#board [data-stack-key="0,1"]')
+    # Violet opens in replacement, then rail movement, then normal movement.
+    expect(page.locator('#phase-status')).to_contain_text('VIOLET · RECONSTITUTE')
+    page.locator('#end-phase').click()
+    expect(page.locator('#phase-status')).to_contain_text('VIOLET · RAIL-MOVE')
+    page.locator('#end-phase').click()
+    expect(page.locator('#phase-status')).to_contain_text('VIOLET · MANEUVER')
+    ground=page.locator('#board [data-stack-key="4,1"]')
     expect(ground).to_have_count(2)
     top=ground.last.get_attribute('data-unit-id')
     lower=ground.first.get_attribute('data-unit-id')
@@ -69,6 +75,7 @@ with sync_playwright() as pw:
     selected.click()
     expect(page.locator('#selection')).to_contain_text('legal destinations')
     assert ground.last.get_attribute('data-unit-id')==top
+    expect(page.locator('[data-movement-fill="0502"]')).to_have_count(1)
     selected.click()
     expect(page.locator('#selection')).to_contain_text('Stack order swapped')
     assert ground.last.get_attribute('data-unit-id')==lower
