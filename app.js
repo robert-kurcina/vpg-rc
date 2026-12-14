@@ -95,7 +95,7 @@ function render(){if(!game||!state)return;
   for(const hex of svg.querySelectorAll('[data-hex-id]')){
     const p=hex.querySelector('[data-interaction="hex-body"]'),id=hex.getAttribute('data-hex-id');
     const h=tileBoard.cells.find(c=>c.id===id),x=h.sourceRef.x,y=h.sourceRef.y;
-    if(highlights.some(v=>v.x===x&&v.y===y)){p.setAttribute('stroke','#c9a334');p.setAttribute('stroke-width','2.5');}
+    if((setupMode||E.currentPhase(game,state)?.kind!=='move')&&highlights.some(v=>v.x===x&&v.y===y)){p.setAttribute('stroke','#c9a334');p.setAttribute('stroke-width','2.5');}
     hex.addEventListener('click',ev=>{if(!ev.target.closest('[data-interaction="hex-body"]'))return;clickHex(x,y,ev.shiftKey);});
     const owner=state.control[`${x},${y}`];if(owner&&game.map.cells.find(c=>c.x===x&&c.y===y)?.city!=='none'){
       const c=center(x,y);svg.append(node('circle',{cx:c.x+22,cy:c.y-19,r:4,fill:factionColor(owner)}));
@@ -103,6 +103,17 @@ function render(){if(!game||!state)return;
   }
  }
 
+ if(!setupMode&&E.currentPhase(game,state)?.kind==='move'&&highlights.length){
+  const board=WargameTerrainAdapter.nativeBoard(game,center,{artworkSource:'supplied'});
+  const keys=new Set(highlights.map(v=>v.x+','+v.y));
+  const ids=board.cells.filter(c=>keys.has(c.sourceRef.x+','+c.sourceRef.y)).map(c=>c.id);
+  const markup=WargameCounterVisuals.movementEnvelopeSvg(board.cells,ids,(c,d)=>HexTerrainTiles.neighbor(c,d,board.geometry),
+   c=>HexTerrainTiles.hexPoints(42,42).map(([dx,dy])=>[c.pixelCenter[0]+dx,c.pixelCenter[1]+dy]));
+  if(markup){
+   const envelope=node('g');envelope.innerHTML=markup;
+   svg.insertBefore(envelope.firstElementChild,svg.querySelector('[data-layer="city-labels"]')||null);
+  }
+ }
  // Common counter component, placed below topmost city labels (layer 16).
  const counters=stackView.orderUnits(state.units.filter(u=>u.position&&u.strength!=='dead'&&!E.support(u))).map(u=>({
   ...u, army:E.unitSide(u),counter:u.counter||{},
