@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 557 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
+Revision 558 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
 
 ## Accepted scope
 
@@ -62,6 +62,8 @@ Combat overlay candidate: shared deduplicated occupied-hex polygons; native sele
 PR80 CI run 49374856612 completed successfully. Follow-up candidate: historical combat overlays now derive unresolved committed participants from the authoritative combat declaration and resolved battle ledger, including selected battle during its resolution; mechanics lab simultaneous combat target overlays validate declarations against detached state, with no live mutation or dice. Hosted regression checks historical proposal selection and clear against unchanged save where the Arduous opening exposes proposals. Non-simultaneous lab combat target eligibility, group-only hover, setup/support coverage and all-route drag equivalence still open. Physical UAT pending; no local browser execution.
 
 PR81 CI run 49378667200: eight jobs passed; hosted browser failed at Arduous battle proposal visibility. The regression used the contextual phase-action button, which can advance combat instead of opening the battle panel. Corrected to invoke the existing shell navigation directly and assert exact save preservation before selecting a proposal. Rerun required; no production rules or interaction changes in this correction. Hold further feature work until CI is green.
+
+Author UAT 2026-12-14: counter outer border must match the authored rounded counter silhouette, not a nearly square bounding rectangle. All five counter templates share 50×50 face geometry and elliptical corner radii 6.8689141/8.2653484. Shared counter selection/hover/focus frame expands the face by 2 normalized units and increases both radii by that offset. Remove rectangular browser focus outline for official counters only; retain visible shaped keyboard focus and selected color precedence. Hex-level movement/combat overlays remain hex-shaped. Source artwork, hit geometry and rules unchanged. All-template geometry assertions added; browser/physical visual confirmation pending. PR82 CI run 49381094522 passed. Historical all-route drag qualification remains open.
 
 ### Research-derived candidates — DEFERRED pending explicit author approval
 
