@@ -154,5 +154,76 @@ function swapBelow(units,id){
  [result[index-1],result[index]]=[result[index],result[index-1]];
  return result;
 }
-return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer,movementClick,orderedStack,swapBelow});
+// Shared pointer gesture controller. Stable host survives counter redraws.
+// Adapters supply selection, current-state identity and authoritative commit.
+function mountMovementDrag({host,identify,select,valid,destination,drop,cancel=()=>{}}){
+ let pending=null,suppressed=null,preview=null;
+ const contacts=new Set();
+ function removePreview(){preview?.remove();preview=null;}
+ function finish(p,abort){
+  pending=null;removePreview();
+  if(p.dragging){suppressed={x:p.lastX,y:p.lastY,until:Date.now()+500};
+   if(abort)cancel(p.info);}
+  if(host.hasPointerCapture?.(p.pointerId))host.releasePointerCapture(p.pointerId);
+ }
+ function abort(){if(pending)finish(pending,true);}
+ function down(e){
+  suppressed=null;
+  if(e.pointerType==='touch'){contacts.add(e.pointerId);if(contacts.size>1){abort();return;}}
+  if(pending||e.button!==0||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return;
+  const info=identify(e.target);if(!info)return;
+  pending={info,pointerId:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,dragging:false};
+ }
+ function move(e){
+  const p=pending;if(!p||p.pointerId!==e.pointerId)return;
+  p.lastX=e.clientX;p.lastY=e.clientY;
+  if(!valid(p.info)){abort();return;}
+  if(!p.dragging){
+   if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<9)return;
+   // Capture the original art before selection rebuilds the SVG.
+   const art=p.info.element.querySelector('.official-counter')||p.info.element;
+   const b=art.getBoundingClientRect(),clone=art.cloneNode(true);
+   clone.removeAttribute('transform');
+   preview=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   preview.setAttribute('viewBox','-2 -2 54 54');preview.setAttribute('aria-hidden','true');
+   preview.dataset.counterDragPreview='true';
+   Object.assign(preview.style,{position:'fixed',pointerEvents:'none',zIndex:'2000',opacity:'.72',width:b.width+'px',height:b.height+'px',transform:'translate(-50%,-50%)'});
+   preview.append(clone);document.body.append(preview);
+   p.dragging=true;
+   try{host.setPointerCapture?.(e.pointerId);}catch(_){/* document listeners still own release */}
+   select(p.info);
+   if(pending!==p||!preview)return;
+  }
+  preview.style.left=e.clientX+'px';preview.style.top=e.clientY+'px';
+  if(e.cancelable)e.preventDefault();
+ }
+ function up(e){
+  contacts.delete(e.pointerId);
+  const p=pending;if(!p||p.pointerId!==e.pointerId)return;
+  p.lastX=e.clientX;p.lastY=e.clientY;
+  if(!p.dragging){pending=null;return;}
+  const target=valid(p.info)?destination(document.elementFromPoint(e.clientX,e.clientY)):null;
+  finish(p,false);
+  if(target!=null&&valid(p.info))drop(p.info,target);else cancel(p.info);
+  if(e.cancelable)e.preventDefault();
+ }
+ function pointerCancel(e){contacts.delete(e.pointerId);if(pending?.pointerId===e.pointerId)abort();}
+ function lost(e){if(pending?.pointerId===e.pointerId)abort();}
+ function click(e){
+  if(suppressed&&Date.now()<suppressed.until&&e.detail!==0&&Math.hypot(e.clientX-suppressed.x,e.clientY-suppressed.y)<20){
+   suppressed=null;e.preventDefault();e.stopImmediatePropagation();
+  }
+ }
+ function key(e){if(e.key==='Escape'&&pending){abort();e.preventDefault();e.stopPropagation();}}
+ // Listen on document for second contacts and releases outside the board.
+ host.addEventListener('pointerdown',down);
+ document.addEventListener('pointerdown',e=>{if(!host.contains(e.target)&&e.pointerType==='touch'&&pending){contacts.add(e.pointerId);abort();}});
+ document.addEventListener('pointermove',move,{passive:false});
+ document.addEventListener('pointerup',up);document.addEventListener('pointercancel',pointerCancel);
+ host.addEventListener('lostpointercapture',lost);
+ host.addEventListener('click',click,true);
+ document.addEventListener('keydown',key,true);window.addEventListener('blur',abort);
+ return Object.freeze({owns:()=>!!pending,abort});
+}
+return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer,movementClick,orderedStack,swapBelow,mountMovementDrag});
 });

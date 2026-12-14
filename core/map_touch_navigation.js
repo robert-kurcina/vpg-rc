@@ -7,7 +7,7 @@
  'use strict';
  const MIN=1, MAX=3, STEP=.25;
  function clamp(v){return Math.max(MIN,Math.min(MAX,Math.round(v/STEP)*STEP));}
- function mount({scroll,stage,toolbar,initialZoom,minimumWidth=0}={}){
+ function mount({scroll,stage,toolbar,initialZoom,minimumWidth=0,counterDrag=null}={}){
   if(!scroll||!stage||!toolbar)throw Error('Map navigation requires a viewport, stage and toolbar');
   const coarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
   const mobile=()=>globalThis.WargameResponsiveShell?.getMode?.()==='mobile';
@@ -67,7 +67,7 @@
   reminder.className='touch-map-reminder';
   reminder.setAttribute('role','status');
   reminder.setAttribute('aria-live','polite');
-  reminder.textContent='Drag to pan, pinch to zoom, tap to select. Two fingers also pan.';
+  reminder.textContent='Drag a counter to move; drag empty map to pan. Pinch to zoom.';
   reminder.hidden=true;
   scroll.parentElement.insertBefore(reminder,scroll);
   function remind(){
@@ -86,6 +86,7 @@
   function onTouchStart(e){
    remind();
    if(e.touches.length===2){
+    counterDrag?.abort();
     gestureConsumed=true;
     pan=midpoint(e.touches);
     pinchStart={distance:Math.max(1,distance(e.touches)),zoom:fitScreen?MIN:zoom};
@@ -108,6 +109,10 @@
     pan=next;
     suppressClicksUntil=Date.now()+650;
    }else if(e.touches.length===1){
+    if(counterDrag?.owns()){
+     if(e.cancelable)e.preventDefault();
+     return;
+    }
     // A one-finger drag must not move the board or select a unit accidentally.
     if(singleTouchStart&&(singleTouchStart.dragging||Math.hypot(e.touches[0].clientX-singleTouchStart.x,
       e.touches[0].clientY-singleTouchStart.y)>9)){

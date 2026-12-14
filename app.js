@@ -270,5 +270,34 @@ $('combat-command').addEventListener('click',()=>{
  }
  clearSelection();render();
 });
+const labDrag=WargameCounterVisuals.mountMovementDrag({
+ host:$('board'),
+ identify(node){
+  const element=node.closest('[data-stack-key][data-unit-id]'),id=element?.dataset.unitId;
+  if(!element||!game||!state||state.over||setupMode||E.currentPhase(game,state)?.kind!=='move')return null;
+  const u=state.units.find(u=>u.id===id);
+  return u?.position&&E.unitSide(u)===state.side?{element,id,origin:{...u.position},state,logLength:state.log.length}:null;
+ },
+ valid:p=>state===p.state&&state.log.length===p.logLength&&!state.over&&!setupMode&&E.currentPhase(game,state)?.kind==='move',
+ select(p){
+  const u=state.units.find(u=>u.id===p.id);
+  chosen=[p.id];inspectedUnit=p.id;highlights=E.legalMoves(game,state,p.id);
+  show(p.id+' selected · '+highlights.length+' legal destinations');render();
+ },
+ destination(node){
+  if(!$('board').contains(node))return null;
+  const id=node?.closest('[data-unit-id]')?.dataset.unitId;
+  if(id)return state.units.find(u=>u.id===id)?.position||null;
+  const hex=node?.closest('[data-hex-id]')?.dataset.hexId;
+  return hex&&/^\\d{4}$/.test(hex)?{x:Number(hex.slice(0,2))-1,y:Number(hex.slice(2))-1}:null;
+ },
+ drop(p,to){
+  if(chosen[0]!==p.id)return;
+  if(to.x===p.origin.x&&to.y===p.origin.y){clickHex(to.x,to.y,false,p.id);return;}
+  if(E.legalMoves(game,state,p.id).some(v=>v.x===to.x&&v.y===to.y))clickHex(to.x,to.y);
+  else show('Not a legal destination. Counter returned to origin.');
+ },
+ cancel:()=>{if(chosen.length)show('Counter returned to origin.');}
+});
 $('end-phase').addEventListener('click',()=>{if(!state||state.over)return;E.endPhase(game,state);clearSelection();show('Phase advanced');render();});$('auto-side').addEventListener('click',autoSide);loadCatalog();
 })();

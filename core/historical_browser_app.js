@@ -1135,7 +1135,37 @@ async function start(){
   if(!Array.isArray(bounds)||bounds.length!==4||bounds.some(x=>!Number.isFinite(x))||bounds[2]<=0||bounds[3]<=0)throw Error('Missing validated map viewport geometry');
   $('counter-overlay').setAttribute('viewBox',bounds.join(' '));
   $('map-viewport').style.aspectRatio=bounds[2]+' / '+bounds[3];
-  root.WargameTouchMap.mount({scroll:$('map-scroll'),stage:$('map-viewport'),toolbar:$('map-navigation')});
+  const drag=Art.mountMovementDrag({
+   host:$('map-scroll'),
+   identify(node){
+    const element=node.closest('[data-unit-id]'),id=element?.dataset.unitId;
+    if(!element||!human||setupActive||humanActionBlocked()||supportSelection||!movesFor(id).length)return null;
+    const u=uiSnapshot().state.units[id];
+    return u?.hex?{element,id,origin:u.hex,human}:null;
+   },
+   valid:p=>human===p.human&&!setupActive&&!humanActionBlocked()&&!supportSelection,
+   select(p){
+    clearMoveSelection();moveSelection=p.id;inspectionSelection=p.id;clearActionFilter();
+    message('Counter selected. Choose a highlighted destination.');renderActions();showBoard();
+   },
+   destination(node){
+    if(!$('counter-overlay').contains(node))return null;
+    const id=node?.closest('[data-unit-id]')?.dataset.unitId;
+    return id?uiSnapshot().state.units[id]?.hex:node?.closest('[data-hex]')?.dataset.hex;
+   },
+   drop(p,to){
+    if(moveSelection!==p.id)return;
+    if(to===p.origin){
+     clearMoveSelection();clearActionFilter();renderActions();
+     if(!rotateStack(to,p.id)){showBoard();message('Selection cleared.');}return;
+    }
+    const target=Array.from($('counter-overlay').querySelectorAll('[data-hex]')).find(n=>n.dataset.hex===to);
+    if(target&&movesFor(p.id).some(a=>a.request.path.at(-1)===to))onLiveMapHit(target);
+    else message('Not a legal destination. Counter returned to origin.');
+   },
+   cancel:()=>{if(moveSelection)message('Counter returned to origin.');}
+  });
+  root.WargameTouchMap.mount({scroll:$('map-scroll'),stage:$('map-viewport'),toolbar:$('map-navigation'),counterDrag:drag});
   if(combatPolicy?.airSupport?.markers?.length||combatPolicy?.portSupport){
    if(!root.WargameSupportWindow)throw Error('Shared Air Support Window module missing');
    supportWindow=root.WargameSupportWindow.mount({scenario:config.scenarioId,mapTargeting:true,
