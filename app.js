@@ -244,6 +244,10 @@ $('terrain-tiles-toggle')?.addEventListener('change',()=>render());
 
 $('terrain-number-toggle')?.addEventListener('change',()=>{const layer=$('board').querySelector('[data-overlay="hex-numbers"]');if(layer)layer.style.display=$('terrain-number-toggle').checked?'inline':'none';else render();});
 $('terrain-grid-toggle')?.addEventListener('change',()=>{const layer=$('board').querySelector('[data-layer="hex-grid"]');if(layer)layer.style.display=$('terrain-grid-toggle').checked?'inline':'none';else render();});
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.key!=='Escape'||!game||!state||setupMode||E.currentPhase(game,state)?.kind!=='move'||!chosen.length)return;
+ clearSelection();show('Selection cleared.');render();
+});
 $('restart').addEventListener('click',()=>{if(game){state=E.start(game,7041);stackView.reset();setupMode=false;clearSelection();show('Game reset');render();}});
 $('setup-toggle').addEventListener('click',()=>{setupMode=!setupMode;clearSelection();show(setupMode?'Setup: select a counter and then a legal location.':'Setup finished.');render();});
 $('apply-replacement').addEventListener('click',()=>{const raw=$('replacement-choice').value;if(!raw)return;
