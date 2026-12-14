@@ -115,7 +115,8 @@ body.retreat-map-active #counter-overlay .hex-hit:not(.retreat-target-hex):hover
 
 
 
-#counter-overlay .hex-hit.battle-target-hex{fill:rgba(175,135,0,.10);stroke:#9e7900;stroke-width:5;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:all;cursor:pointer}
+#counter-overlay .hex-hit.battle-target-hex{fill:transparent;stroke:transparent;pointer-events:all;cursor:pointer}
+#counter-overlay .hex-hit.battle-target-hex:focus-visible{stroke:#62517f;stroke-width:2;vector-effect:non-scaling-stroke}
 
 /* Movement uses a single shared perimeter; only the hovered/focused hit is emphasized. */
 #counter-overlay .hex-hit.movement-target-hex{fill:transparent;stroke:transparent;pointer-events:all;cursor:pointer}
