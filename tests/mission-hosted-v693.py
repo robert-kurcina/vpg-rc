@@ -450,6 +450,24 @@ with sync_playwright() as pw:
   else:
    for _ in range(4):
     if snap()['phaseKind']=='special-movement':break
+    if view().get('proposals'):
+     # A real checked proposal is a presentation-only selection.
+     page.locator('#mission-phase-action').click()
+     proposal=page.locator('#battle-proposals input[data-battle-key]').first
+     expect(proposal).to_be_visible()
+     battle=json.loads(proposal.get_attribute('data-battle-key'))
+     before_selection=snapshot(id)
+     attacker_hexes={snap()['state']['units'][u]['hex'] for u in battle['attackers']}
+     proposal.check()
+     for h in attacker_hexes:
+      expect(page.locator(f'[data-combat-hex="{h}"][data-combat-role="attacker"]')).to_have_count(1)
+     expect(page.locator(f'[data-combat-hex="{battle["defenderHex"]}"][data-combat-role="defender"]')).to_have_count(1)
+     assert snapshot(id)==before_selection
+     page.locator('#clear-battle-selection').click()
+     expect(page.locator('[data-combat-role="attacker"]')).to_have_count(0)
+     assert snapshot(id)==before_selection
+     print('PASS historical combat proposal highlighting and read-only cancellation',flush=True)
+     close_panel()
     a=next(x for x in view()['commands'] if x.get('action',{}).get('type') in ('finish-air-sea','commit-battles','finish-combat') and not x.get('action',{}).get('battles'))
     assert choose(a)
    assert snap()['phaseId']=='german-special-movement'
