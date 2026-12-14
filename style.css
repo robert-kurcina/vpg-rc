@@ -11,3 +11,6 @@
 /* Lab controls wrap instead of widening the map viewport at narrow widths. */
 .tile-controls{flex-wrap:wrap;row-gap:6px}
 .board-wrap{min-width:0}
+
+/* Reserve touch gestures starting on movable lab counters for pointer dragging. */
+#board [data-stack-key]{touch-action:none}
