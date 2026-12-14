@@ -186,6 +186,7 @@
    if(touch){clearTimeout(touch.timer);touch=null;delete surface.dataset.terrainInspecting;hide();}
   }
   function onexit(){endTouch();hide();dismissedHex=null;priorVisible=false;}
+  function onContextMenu(event){if(touch?.inspecting){event.preventDefault();return;}onexit();}
   function onkey(event){if(event.key==='Escape'&&(visibleHex||pendingHex)){dismissedHex=visibleHex||pendingHex;endTouch();hide();}}
   const onvisibility=()=>{if(document.hidden)onexit();};
   surface.addEventListener('pointermove',onmove);
@@ -197,7 +198,7 @@
   surface.addEventListener('touchcancel',endTouch);
   surface.addEventListener('pointercancel',onexit);
   surface.addEventListener('wheel',onexit,{passive:true});
-  surface.addEventListener('contextmenu',onexit);
+  surface.addEventListener('contextmenu',onContextMenu);
   document.addEventListener('scroll',onexit,true); // scroll ancestors and map scroll
   document.addEventListener('keydown',onkey);
   document.addEventListener('visibilitychange',onvisibility);
@@ -207,11 +208,11 @@
    onexit();surface.removeEventListener('pointermove',onmove);surface.removeEventListener('pointerleave',onexit);
    surface.removeEventListener('pointerdown',onexit);
    surface.removeEventListener('touchstart',touchStart);surface.removeEventListener('touchmove',touchMove);surface.removeEventListener('touchend',endTouch);surface.removeEventListener('touchcancel',endTouch);surface.removeEventListener('pointercancel',onexit);
-   surface.removeEventListener('wheel',onexit);surface.removeEventListener('contextmenu',onexit);
+   surface.removeEventListener('wheel',onexit);surface.removeEventListener('contextmenu',onContextMenu);
    document.removeEventListener('scroll',onexit,true);document.removeEventListener('keydown',onkey);
    document.removeEventListener('visibilitychange',onvisibility);window.removeEventListener('blur',onexit);window.removeEventListener('resize',onexit);node.remove();pointer.remove();
   };
-  return Object.freeze({hide,destroy,element:node,pointer});
+  return Object.freeze({hide:()=>{endTouch();hide();},destroy,element:node,pointer});
  }
  return Object.freeze({describe,mount,canHover,FIRST_HOVER_MS,NEXT_HEX_MS,edgeSides,certifiedSides,placement});
 });
