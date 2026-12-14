@@ -109,6 +109,10 @@
     pan=next;
     suppressClicksUntil=Date.now()+650;
    }else if(e.touches.length===1){
+    if(scroll.dataset.terrainInspecting==='true'){
+     gestureConsumed=true;suppressClicksUntil=Date.now()+650;
+     if(e.cancelable)e.preventDefault();return;
+    }
     if(counterDrag?.owns()){
      if(e.cancelable)e.preventDefault();
      return;
@@ -125,7 +129,7 @@
   }
   function onTouchEnd(e){
    if(e.touches.length!==2){pan=null;pinchStart=null;}
-   if(e.type==='touchcancel')gestureConsumed=true;
+   if(e.type==='touchcancel'||scroll.dataset.terrainInspecting==='true')gestureConsumed=true;
    if(gestureConsumed){suppressClicksUntil=Date.now()+650;if(e.cancelable)e.preventDefault();}
    if(e.touches.length!==1)singleTouchStart=null;
    // Do not reinterpret a remaining finger as a new single-finger tap after panning.

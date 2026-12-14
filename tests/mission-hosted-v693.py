@@ -183,6 +183,26 @@ with sync_playwright() as pw:
    page.evaluate("WargameResponsiveShell.setPreference('auto')")
   assert snapshot(id)==before
   print('PASS Chromium touch drag, pinch, cancel and state preservation:',id,flush=True)
+ def verify_tooltip_tracking(id):
+  before=snapshot(id)
+  target=page.locator('#map [data-board-cell]' if id=='battle-for-moscow' else '#counter-overlay [data-hex]').first
+  tip=page.locator('.wargame-terrain-tooltip')
+  arrow=page.locator('.wargame-tooltip-pointer')
+  page.locator('#map-scroll').dispatch_event('pointerleave')
+  target.dispatch_event('pointermove',{'pointerType':'mouse','clientX':420,'clientY':300,'buttons':0,'bubbles':True})
+  expect(tip).to_be_visible()
+  first=tip.inner_text()
+  origin=tip.bounding_box()
+  target.dispatch_event('pointermove',{'pointerType':'mouse','clientX':480,'clientY':360,'buttons':0,'bubbles':True})
+  page.wait_for_function("""p=>{const r=document.querySelector('.wargame-terrain-tooltip').getBoundingClientRect();return Math.abs(r.x-p.x)>1||Math.abs(r.y-p.y)>1}""",arg=origin)
+  assert tip.inner_text()==first
+  expect(arrow).to_be_visible()
+  assert snapshot(id)==before
+  page.keyboard.press('Escape')
+  expect(tip).to_be_hidden()
+  expect(arrow).to_be_hidden()
+  page.locator('#map-scroll').dispatch_event('pointerleave')
+  print('PASS terrain tooltip follows pointer without changing state:',id,flush=True)
  def verify_reference(id):
   before=snapshot(id)
   menu();page.get_by_role('button',name='See TEC',exact=True).click()
@@ -730,6 +750,7 @@ with sync_playwright() as pw:
   else:assert exported.suggested_filename in ('historical-deployment-save.json','historical-candidate-save.json')
   assert json.loads(Path(exported.path()).read_text())==before
   verify_reference(id)
+  verify_tooltip_tracking(id)
   # Cancellation must not mutate or navigate, and must release the controls.
   menu()
   page.once('dialog',lambda d:d.dismiss())
