@@ -116,6 +116,9 @@ with sync_playwright() as pw:
    page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll');return s.scrollWidth>s.clientWidth}""")
    # An oversized stage must not be centered into inaccessible negative space.
    assert page.evaluate("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport');s.scrollLeft=0;const left=m.getBoundingClientRect().left>=s.getBoundingClientRect().left-2;s.scrollLeft=s.scrollWidth;return left&&m.getBoundingClientRect().right<=s.getBoundingClientRect().right+2}"""),(id,w,h)
+   assert page.evaluate("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport');
+    s.scrollTop=0;const top=m.getBoundingClientRect().top>=s.getBoundingClientRect().top-2;
+    s.scrollTop=s.scrollHeight;return top&&m.getBoundingClientRect().bottom<=s.getBoundingClientRect().bottom+2}"""),(id,w,h)
    assert snapshot(id)==before
   # A synthetic shell context exercises the presentation contract without
   # introducing a second selection or gameplay path.
@@ -603,6 +606,13 @@ with sync_playwright() as pw:
    probe.screenshot(path=str(args.evidence_dir/'arduous-loading-desktop.png'))
    probe.set_viewport_size({'width':820,'height':1180})
    probe.screenshot(path=str(args.evidence_dir/'arduous-loading-tablet.png'))
+  # Exercise native-style diagnostics while startup is actually blocked.
+  # A subsequent real resource failure must still reach the error boundary.
+  probe.evaluate("""()=>{for(const message of [
+   'ResizeObserver loop completed with undelivered notifications.',
+   'ResizeObserver loop limit exceeded'
+  ])window.dispatchEvent(new ErrorEvent('error',{message}));}""")
+  expect(probe.locator('#mission-loading')).to_have_attribute('data-state','loading')
   held[0].abort('failed')
   expect(probe.locator('#mission-loading')).to_have_attribute('data-state','error')
   expect(probe.get_by_role('button',name='Retry loading')).to_be_visible()
@@ -614,8 +624,15 @@ with sync_playwright() as pw:
   expect(probe.locator('#mission-loading')).to_have_attribute('data-state','ready',timeout=60000)
   expect(probe.locator('#mission-loading')).to_be_hidden()
   assert probe.evaluate("!document.querySelector('main').inert")
+  # A genuine exception with identical wording is not a native diagnostic.
+  probe.route(pattern,delay_config)
+  probe.reload(wait_until='domcontentloaded')
+  expect(probe.locator('#mission-loading')).to_have_attribute('data-state','loading')
+  probe.evaluate("""()=>{const message='ResizeObserver loop completed with undelivered notifications.';
+   window.dispatchEvent(new ErrorEvent('error',{message,error:new Error(message)}));}""")
+  expect(probe.locator('#mission-loading')).to_have_attribute('data-state','error')
   probe.close()
-  print('PASS delayed startup, reduced motion, resource failure and retry',flush=True)
+  print('PASS delayed startup, recoverable resize diagnostics, genuine errors, resource failure and retry',flush=True)
  if args.live_scenario:
   verify_live_campaign(args.live_scenario)
   assert not errors,errors
