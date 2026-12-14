@@ -573,6 +573,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    applyAdvancedCRT(packageForGame,CRT,g.game.id);
   }
   g=E.build(packageForGame);
+  visualStacks.clear();
   session=S.create({scenarioId:g.game.id,engine:'generic-hex-v1',config:g,state:{...E.start(g,seed,$('manual-setup').checked?'manual':'auto-reference',{openingRedeployment:$('candidate-redeployment').checked}),missionSeed:seed}});
   cleanSelection();show('Native session started. Select a counter or finish the phase.');render();
  }
@@ -671,7 +672,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    const decoded=globalThis.WargamePlayerSaveConfig?globalThis.WargamePlayerSaveConfig.unpack(input,playerStrategies):{save:input,players:{assignment:'manual',german:'baseline',soviet:'baseline'}};const payload=decoded.save;
    const {restored,chosen}=resolvePortableSession(payload);
    if(aiRunning)throw Error('Wait for the current AI side to finish');
-   g=chosen;session=restored;applyPlayers(decoded.players);if($('advanced-crt'))$('advanced-crt').checked=g.rules.combat.crtVariant==='advanced';
+   g=chosen;session=restored;visualStacks.clear();applyPlayers(decoded.players);if($('advanced-crt'))$('advanced-crt').checked=g.rules.combat.crtVariant==='advanced';
    if($('stacking-mode'))$('stacking-mode').value=g.rules.specialRules.some(x=>x.module==='stacked-battle-v1')?'double':'historical';
    if($('victory-mode'))$('victory-mode').value=g.objectives.graduatedVictory?'graduated':'historical';
    cleanSelection();show('Validated native session restored.');render();return true;
