@@ -98,16 +98,42 @@ function render(){if(!game||!state)return;
    el.style.cursor='pointer';el.addEventListener('click',event=>{if(!event.target.closest('[data-interaction="counter-body"]'))return;event.stopPropagation();clickHex(u.position.x,u.position.y,event.shiftKey,uid)});
   }
  }
- // Support counters use the same official vector templates as ground units.
- // They do not occupy a combat stacking slot, and do not become a ground target.
+ // Support markers have their own visual row, not a ground stacking slot.
+ // A lone marker sits at the authoritative hex center. With ground occupants,
+ // the smaller row fits below the two-counter stack inside the hex.
+ const supportGroups=new Map();
  for(const u of state.units.filter(u=>u.position&&u.strength!=='dead'&&E.support(u))){
-  const c=center(u.position.x,u.position.y),fg=factionColor(E.unitSide(u));
-  const template=u.counter?.template||'air';
-  const marker=document.createElementNS(ns,'g');marker.innerHTML=WargameCounterVisuals.piece({
-   ...u,counter:{...(u.counter||{}),template},army:E.unitSide(u)
-  },c.x-14,c.y+18,fg,{width:25,height:25});
-  const sprite=marker.querySelector('.official-counter');
-  if(sprite){sprite.style.pointerEvents='none';svg.append(sprite);}
+  const key=u.position.x+','+u.position.y;
+  if(!supportGroups.has(key))supportGroups.set(key,[]);
+  supportGroups.get(key).push(u);
+ }
+ for(const [key,group] of supportGroups){
+  const pos=group[0].position,c=center(pos.x,pos.y);
+  const occupied=counters.some(u=>u.position.x===pos.x&&u.position.y===pos.y);
+  const span=occupied?40:58;
+  const size=Math.min(occupied?14:25,(span-2*(group.length-1))/group.length);
+  const total=group.length*size+(group.length-1)*2;
+  group.forEach((u,i)=>{
+   const fg=factionColor(E.unitSide(u)),template=u.counter?.template||'air';
+   const marker=document.createElementNS(ns,'g');
+   marker.innerHTML=WargameCounterVisuals.piece({
+    ...u,counter:{...(u.counter||{}),template},army:E.unitSide(u)
+   },c.x-total/2+i*(size+2),c.y+(occupied?26:0)-size/2,fg,{width:size,height:size});
+   const sprite=marker.querySelector('.official-counter');
+   if(!sprite)return;
+   sprite.dataset.supportHex=key;
+   sprite.setAttribute('role','button');sprite.setAttribute('tabindex','0');
+   sprite.setAttribute('aria-label',u.id+' support marker at '+String(pos.x+1).padStart(2,'0')+String(pos.y+1).padStart(2,'0'));
+   sprite.style.cursor='pointer';
+   // Inspection is not a ground selection or a support assignment.
+   const inspect=()=>{
+    show(u.id+' · '+u.type+' support · '+(u.states?.[u.counterState]?.label||u.counterState||'Available'));
+    if(supportWindow&&game.rules.specialRules.some(r=>r.module==='air-support-v1'&&r.markers.includes(u.id)))supportWindow.show();
+   };
+   sprite.addEventListener('click',event=>{event.stopPropagation();inspect();});
+   sprite.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();inspect();}});
+   svg.insertBefore(sprite,labelLayer||null);
+  });
  }
  // Air markers are displayed as a temporary battle overlay. They are not ground
  // occupants and must not trigger the enemy-faction stacking prohibition.
