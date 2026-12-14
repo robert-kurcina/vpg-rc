@@ -564,6 +564,29 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
     gameRules:{movement:g.rules.movement,combat:g.rules.combat},unitsAtHex:el=>{
      const id=el?.closest?.('[data-native-unit]')?.getAttribute('data-native-unit');
      const u=id?current()?.units.find(x=>x.id===id):null;return u?.position?labelLoc(u.position):null;}});
+   Counters.mountActionHover({
+    host:$('map-scroll'),selector:'[data-native-unit]',identify:n=>n.dataset.nativeUnit,
+    blocked:()=>!session||humanBlocked()||current().over,
+    availability(id){
+     const u=findUnit(id),s=current(),kind=phase()?.kind;
+     if(!u?.position||u.strength==='dead'||E.support(u))return null;
+     if(kind==='combat'){
+      if(s.declarationLocked)return null;
+      if(E.unitSide(u)!==s.side){
+       if(defenderFirst())return CombatUI.suggestions(session,id,1).options.length?'target':null;
+       return CombatUI.legal(session,id,selection)?'target':null;
+      }
+      if(s.declarations.some(d=>d.attackers.includes(id)))return null;
+      const ids=[...new Set([...selection,id])];
+      const targets=combatTarget?[findUnit(combatTarget)]:s.units.filter(v=>v.position&&v.strength!=='dead'&&E.unitSide(v)!==s.side&&!E.support(v)&&E.distance(u.position.x,u.position.y,v.position.x,v.position.y)===1);
+      return targets.some(v=>v&&(CombatUI.legal(session,v.id,[id])||CombatUI.legal(session,v.id,ids)))?'available':null;
+     }
+     if(kind==='replacement')return S.legal(session,{type:'replacement'}).some(o=>o.type==='restore'&&o.id===id)?'available':null;
+     if(!selectable(u))return null;
+     const type={move:'move',setup:'setup-place',redeployment:'redeploy-reserve'}[kind];
+     return type&&S.legal(session,{type,unitId:id}).length?'available':null;
+    }
+   });
    const drag=Counters.mountMovementDrag({
     host:$('map-scroll'),
     identify(node){

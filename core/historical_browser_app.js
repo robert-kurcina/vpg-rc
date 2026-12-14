@@ -1153,6 +1153,26 @@ async function start(){
   if(!Array.isArray(bounds)||bounds.length!==4||bounds.some(x=>!Number.isFinite(x))||bounds[2]<=0||bounds[3]<=0)throw Error('Missing validated map viewport geometry');
   $('counter-overlay').setAttribute('viewBox',bounds.join(' '));
   $('map-viewport').style.aspectRatio=bounds[2]+' / '+bounds[3];
+  Art.mountActionHover({
+   host:$('map-scroll'),selector:'#live-historical-counter-layer [data-unit-id]',identify:n=>n.dataset.unitId,
+   blocked:()=>!human||setupActive||humanActionBlocked()||uiSnapshot().cursor.complete||!!supportSelection||!!retreatSelection||view?.kind!=='action-choice',
+   availability(id){
+    const s=uiSnapshot(),u=s.state.units[id];if(!u?.hex||['eliminated','dead'].includes(u.strengthStatus))return null;
+    if(s.phaseKind==='combat'){
+     if(u.owner!==s.actor)return (view.proposals||[]).some(b=>b.defenderHex===u.hex)||actionList.some(a=>a.action?.type==='select-battle'&&a.action.defenderHex===u.hex)?'target':null;
+     const selected=[...selectedBattles].map(k=>JSON.parse(k));
+     const proposals=(view.proposals||[]).filter(b=>!selected.some(v=>JSON.stringify(v)!==JSON.stringify(b)&&(v.defenderHex===b.defenderHex||v.attackers.some(i=>b.attackers.includes(i)))));
+     return proposals.some(b=>b.attackers.includes(id))?'available':null;
+    }
+    if(u.owner!==s.actor)return null;
+    if(movesFor(id).length)return 'available';
+    if(s.phaseKind==='buildup'){
+     const map=currentBuildupMap(s.state);
+     return (map.repairByHex?.[u.hex]||[]).some(a=>a.unitId===id)?'available':null;
+    }
+    return actionList.some(a=>a.action?.unitId===id&&['remove-overstack-unit','declare-naval-ground-transport'].includes(a.action.type))?'available':null;
+   }
+  });
   const drag=Art.mountMovementDrag({
    host:$('map-scroll'),
    identify(node){

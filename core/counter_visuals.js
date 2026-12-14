@@ -284,5 +284,37 @@ function combatHexSvg(cells,groups,vertices){
   return '<polygon data-combat-hex="'+safe(h.id)+'" data-combat-role="'+h.kind+'" points="'+h.points.map(p=>p.map(fmt).join(',')).join(' ')+'" fill="'+s.color+'" fill-opacity="'+s.opacity+'" stroke="'+s.color+'" stroke-width="'+s.width+'" stroke-dasharray="'+s.dash+'" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
  }).join('')+'</g>';
 }
-return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer,movementClick,orderedStack,swapBelow,mountMovementDrag,movementEnvelope,movementEnvelopeSvg,combatHexes,combatHexSvg});
+// Delegated, read-only availability. Cache only for the current rendered node;
+// all three browsers replace counter nodes when action context changes.
+function mountActionHover({host,selector,identify,availability,blocked=()=>false}){
+ const cache=new WeakMap();let active=null,focused=null,pressed=false;
+ const style=document.createElement('style');
+ style.textContent='[data-action-hover] .counter-selection-frame,[data-action-focus] .counter-selection-frame{stroke:#fff;stroke-width:3;paint-order:stroke;filter:drop-shadow(0 0 1px #17232b) drop-shadow(0 0 1px #17232b)}[data-action-hover="target"] .counter-selection-frame,[data-action-focus="target"] .counter-selection-frame{stroke:#ffaba7}[data-action-hover]{cursor:pointer} [data-action-hover] .counter-selection-frame:not([stroke="transparent"]),[data-action-focus] .counter-selection-frame:not([stroke="transparent"]){stroke:#f1b932}';
+ document.head.append(style);
+ const nodeFor=n=>n?.closest?.(selector);
+ function role(node){
+  if(!node||!host.contains(node)||blocked()||pressed)return null;
+  if(!cache.has(node))cache.set(node,availability(identify(node))||null);
+  return cache.get(node);
+ }
+ function clearHover(){active?.removeAttribute('data-action-hover');active=null;}
+ function clearFocus(){focused?.removeAttribute('data-action-focus');focused=null;}
+ function hover(e){
+  if(e.pointerType==='touch'||!matchMedia('(any-hover:hover) and (any-pointer:fine)').matches){clearHover();return;}
+  const node=nodeFor(e.target);if(node===active&&!blocked()&&!pressed)return;
+  clearHover();const kind=role(node);
+  if(kind){active=node;node.setAttribute('data-action-hover',kind);}
+ }
+ host.addEventListener('pointerover',hover);
+ host.addEventListener('pointermove',hover);
+ host.addEventListener('pointerleave',clearHover);
+ host.addEventListener('focusin',e=>{clearFocus();const node=nodeFor(e.target),kind=role(node);if(kind){focused=node;node.setAttribute('data-action-focus',kind);}});
+ host.addEventListener('focusout',clearFocus);
+ host.addEventListener('pointerdown',()=>{pressed=true;clearHover();clearFocus();},true);
+ const release=()=>{pressed=false;};
+ document.addEventListener('pointerup',release,true);document.addEventListener('pointercancel',release,true);
+ window.addEventListener('blur',()=>{release();clearHover();clearFocus();});
+ return Object.freeze({clear:()=>{clearHover();clearFocus();}});
+}
+return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer,movementClick,orderedStack,swapBelow,mountMovementDrag,movementEnvelope,movementEnvelopeSvg,combatHexes,combatHexSvg,mountActionHover});
 });
