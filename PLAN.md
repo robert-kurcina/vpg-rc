@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 546 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
+Revision 547 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
 
 ## Accepted scope
 
@@ -13,7 +13,7 @@ Five independent browser games: Battle for Moscow, The Arduous Beginning, Target
 
 ## Current activity
 
-The author will examine UX through actual play. No speculative UX changes, automated UX redesign or new feature development is authorized. The explicitly approved bounded rationalization closeout below remains active. Do not initiate changes until concrete playtesting feedback or an explicit new request is supplied.
+The author will examine UX through actual play. No speculative UX changes, automated UX redesign or new feature development is authorized. The explicitly approved UAT remediation below is active; the rationalization backlog remains deferred. Do not initiate changes until concrete playtesting feedback or an explicit new request is supplied.
 
 When a defect or improvement is reported, record the affected game, phase, device/input method if relevant, observed behavior and desired behavior. Prioritize gameplay correctness and lost or corrupted progress over inconvenience and cosmetic issues. Reproduce with existing tools, preserve accepted rules and artwork, make the narrowest appropriate shared-engine change, and verify affected behavior. Do not require the author to supply all diagnostic details before investigating. Record decisions in this plan only as needed.
 
@@ -23,8 +23,8 @@ Concrete author screenshots show a mission-load error ("ResizeObserver loop comp
 
 | Priority | Status | Deliverable and exit criterion |
 |---|---|---|
-| P0 | NEXT | Reproduce loading failures across all five production routes, fresh and saved missions, resize/rotation and retry. Trace observer callbacks, layout dependencies and error classification. Remove actual resize feedback where present; distinguish recoverable observer notifications from genuine initialization failures without globally swallowing errors. Preserve saves and retry/teardown integrity. |
-| P0 | NEXT | Correct viewport sizing and toolbar clipping; verify complete map bounds, fit, scroll/pan and zoom on desktop and narrow portrait/landscape layouts. |
+| P0 | CI/UAT PENDING | Reproduce loading failures across all five production routes, fresh and saved missions, resize/rotation and retry. Trace observer callbacks, layout dependencies and error classification. Remove actual resize feedback where present; distinguish recoverable observer notifications from genuine initialization failures without globally swallowing errors. Preserve saves and retry/teardown integrity. |
+| P0 | CI/UAT PENDING | Correct viewport sizing and toolbar clipping; verify complete map bounds, fit, scroll/pan and zoom on desktop and narrow portrait/landscape layouts. |
 | P1 | OPEN | Verify air-unit occupancy against source rules and authoritative state. Center a lone air counter in its occupied hex; offset accompanying air counters within the same hex without obscuring ground selection. Do not change rules or imply hexside occupancy unless source-supported. |
 | P1 | OPEN | Shared movement interaction: click counter to select, click legal destination to commit; alternatively click-drag counter and release over legal destination to commit. Both use existing authoritative legal destinations and command validation, including phase, ownership, stacking and action constraints. No parallel movement engine. |
 | P1 | OPEN | Highlight legal destination hexes with translucent fill and thick same-color perimeter around each edge-connected group. Draw only exposed edges, including boundaries around excluded holes; retain ordinary internal hex lines, terrain, numbers and counter legibility. Derive edges from canonical hex topology, not screen proximity. Compute on selection/state changes, not every pointer move. |
@@ -34,7 +34,7 @@ Concrete author screenshots show a mission-load error ("ResizeObserver loop comp
 
 Implementation sequence: first a focused P0 loading/layout PR; then P1 air placement and shared counter interaction/overlay PR(s). Keep highlight palette, line thickness and drag threshold configurable or aligned with existing renderer conventions; exact values are implementation choices. Revalidate legality at commit time; cancel or refresh pending interaction when authoritative state changes. A single initial selection click must not accidentally reorder a stack; explicitly distinguish subsequent same-origin swap from initial selection. No new game rules, save schema, AI changes, artwork or speculative optimization.
 
-Close only after relevant CI passes and observed defects are resolved; physical-device UAT remains author-led. Previously deferred work remains deferred. No implementation or reproduction is claimed by this plan revision.
+Close only after relevant CI passes and observed defects are resolved; physical-device UAT remains author-led. Previously deferred work remains deferred. P0 candidate: the shared loading boundary now distinguishes native ResizeObserver diagnostics from genuine exceptions; map resize writes are deferred and coalesced outside observer delivery, with a stable scrollbar gutter. The screenshot toolbar identifies the mechanics lab, whose odd-column hex geometry extended above the SVG viewBox; the lab-only coordinate translation and matching canvas padding correct that calculated clipping. Browser regression covers delayed startup, genuine failures, retry, all five production routes and both illustrated lab configurations. CI and physical UAT are pending; the original browser failure has not been reproduced interactively. P1 remains open.
 
 ## Previous mobile UX closeout — author-approved
 
