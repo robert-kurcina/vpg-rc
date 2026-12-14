@@ -254,7 +254,12 @@ with sync_playwright() as pw:
   counter.locator('.counter-hit-area').click()
   expect(counter).to_have_attribute('aria-pressed','true')
   expect(page.locator('[data-movement-envelope]')).to_have_count(1)
-  assert page.locator('[data-movement-fill]').count()==page.locator('.native-board-hit[tabindex="0"]').count()
+  # The origin joins the visual envelope but is not a legal destination.
+  origin=page.evaluate("""id=>{const u=__nativePreview.getSession().state.units.find(u=>u.id===id);
+    return String(u.position.x+1).padStart(2,'0')+String(u.position.y+1).padStart(2,'0')}""",order['id'])
+  expect(page.locator(f'[data-movement-fill="{origin}"]')).to_have_count(1)
+  assert page.locator('[data-movement-fill]').count()==page.locator('.native-board-hit[tabindex="0"]').count()+1
+  assert page.locator(f'[data-board-cell="{origin}"][tabindex="0"]').count()==0
   expect(page.locator('[data-movement-perimeter]')).to_have_attribute('vector-effect','non-scaling-stroke')
   destination=page.locator('.native-board-hit[tabindex="0"]').first
   destination.click()
