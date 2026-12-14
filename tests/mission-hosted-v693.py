@@ -281,9 +281,14 @@ with sync_playwright() as pw:
   page.evaluate("WargameResponsiveShell.setPreference('auto')")
   expect(context_strip).to_be_hidden()
   page.keyboard.press('Escape')
-  counter.focus();page.keyboard.press('Enter')
+  counter.focus()
+  assert counter.evaluate("""el=>[el,...el.querySelectorAll('*')].every(n=>{
+    const s=getComputedStyle(n);return s.outlineStyle==='none'||parseFloat(s.outlineWidth)===0;
+  })"""), 'Native outline remains on focused counter or descendant'
+  page.keyboard.press('Enter')
   expect(counter).to_have_attribute('aria-pressed','true')
   expect(counter).to_be_focused()
+  assert counter.evaluate("el=>getComputedStyle(el).outlineStyle==='none'")
   assert snapshot('battle-for-moscow')==before
   page.locator('[data-map-zoom="in"]').click()
   expect(counter).to_have_attribute('aria-pressed','true')
