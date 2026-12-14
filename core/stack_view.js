@@ -23,13 +23,19 @@ function create(){
   const ids=group.map(u=>u.id);[ids[0],ids[ids.length-1]]=[ids[ids.length-1],ids[0]];
   orders.set(key(position),ids);return top(units,position);
  }
+ function swapBelow(units,position,id){
+  const group=ordered(units,position),index=group.findIndex(u=>u.id===id);
+  if(index<1)return null;
+  const ids=group.map(u=>u.id);[ids[index-1],ids[index]]=[ids[index],ids[index-1]];
+  orders.set(key(position),ids);return top(units,position);
+ }
  function orderUnits(units){const groups=new Map();for(const u of units){if(!u.position||u.strength==='dead')continue;
   const k=key(u.position);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(u);
  }
  const result=[];for(const members of groups.values())result.push(...ordered(members,members[0].position));return result;
  }
  function reset(){orders.clear();}
- return {ordered,top,swapTopBottom,orderUnits,reset};
+ return {ordered,top,swapTopBottom,swapBelow,orderUnits,reset};
 }
 return Object.freeze({create});
 });
