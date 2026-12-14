@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 545 | Gameplay implementation CLOSED | Bounded mobile UX closeout | Author-led playtesting
+Revision 546 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
 
 ## Accepted scope
 
@@ -17,7 +17,26 @@ The author will examine UX through actual play. No speculative UX changes, autom
 
 When a defect or improvement is reported, record the affected game, phase, device/input method if relevant, observed behavior and desired behavior. Prioritize gameplay correctness and lost or corrupted progress over inconvenience and cosmetic issues. Reproduce with existing tools, preserve accepted rules and artwork, make the narrowest appropriate shared-engine change, and verify affected behavior. Do not require the author to supply all diagnostic details before investigating. Record decisions in this plan only as needed.
 
-## Active mobile UX closeout — author-approved
+## Active UAT remediation — 2026-12-14 (author-approved)
+
+Concrete author screenshots show a mission-load error ("ResizeObserver loop completed with undelivered notifications"), clipped upper map hexes, and an air counter straddling 0102/0103. Affected routes and browser lifecycle details require reproduction; the screenshots do not establish a root cause or authoritative air occupancy. The author also approved direct counter movement and movement-envelope highlighting. This bounded scope takes precedence over the previous closeout and rationalization backlog; gameplay rules remain closed.
+
+| Priority | Status | Deliverable and exit criterion |
+|---|---|---|
+| P0 | NEXT | Reproduce loading failures across all five production routes, fresh and saved missions, resize/rotation and retry. Trace observer callbacks, layout dependencies and error classification. Remove actual resize feedback where present; distinguish recoverable observer notifications from genuine initialization failures without globally swallowing errors. Preserve saves and retry/teardown integrity. |
+| P0 | NEXT | Correct viewport sizing and toolbar clipping; verify complete map bounds, fit, scroll/pan and zoom on desktop and narrow portrait/landscape layouts. |
+| P1 | OPEN | Verify air-unit occupancy against source rules and authoritative state. Center a lone air counter in its occupied hex; offset accompanying air counters within the same hex without obscuring ground selection. Do not change rules or imply hexside occupancy unless source-supported. |
+| P1 | OPEN | Shared movement interaction: click counter to select, click legal destination to commit; alternatively click-drag counter and release over legal destination to commit. Both use existing authoritative legal destinations and command validation, including phase, ownership, stacking and action constraints. No parallel movement engine. |
+| P1 | OPEN | Highlight legal destination hexes with translucent fill and thick same-color perimeter around each edge-connected group. Draw only exposed edges, including boundaries around excluded holes; retain ordinary internal hex lines, terrain, numbers and counter legibility. Derive edges from canonical hex topology, not screen proximity. Compute on selection/state changes, not every pointer move. |
+| P1 | OPEN | Release a dragged counter in its origin hex to swap it with the immediately underlying counter when present; same-hex click-swap remains available without making initial selection ambiguous. Stack order is presentation-only unless existing rules explicitly give it gameplay meaning; never consume movement or alter authoritative state for a visual reorder. Keep air and ground independently selectable. |
+| P1 | OPEN | Pointer Events for mouse/touch/pen, movement threshold, pointer capture and cancellation. Drag counter preview without changing state; invalid/outside release restores origin, Escape/pointer cancellation aborts, and no duplicate click dispatch after drag. Empty-map drag pans; pinch zoom cancels pending counter drag without committing. Preserve tap-to-select/tap-to-commit. |
+| P1 | OPEN | Browser regression and UAT: all five routes, viewport/observer lifecycle, genuine error handling, legal/illegal/stacked destinations, contiguous/disconnected/hole outlines, same-hex reorder, cancellation, stale selection after phase/AI/Undo/Redo/load, touch pan/pinch and exact command equivalence between click and drag. Regenerate affected runtime bundles and run applicable existing acceptance. |
+
+Implementation sequence: first a focused P0 loading/layout PR; then P1 air placement and shared counter interaction/overlay PR(s). Keep highlight palette, line thickness and drag threshold configurable or aligned with existing renderer conventions; exact values are implementation choices. Revalidate legality at commit time; cancel or refresh pending interaction when authoritative state changes. A single initial selection click must not accidentally reorder a stack; explicitly distinguish subsequent same-origin swap from initial selection. No new game rules, save schema, AI changes, artwork or speculative optimization.
+
+Close only after relevant CI passes and observed defects are resolved; physical-device UAT remains author-led. Previously deferred work remains deferred. No implementation or reproduction is claimed by this plan revision.
+
+## Previous mobile UX closeout — author-approved
 
 PRs 65–69 introduced responsive layout, touch navigation, selected-counter context, gesture safety and five-campaign viewport regression coverage. The scope is now limited to the following high-benefit work. No further mobile feature expansion without concrete UAT findings.
 
@@ -39,7 +58,7 @@ On iOS Safari and Android Chrome (where available), open a fresh mission and pla
 4. Complete a legal movement and combat decision; exercise support/retreat where available. Verify the contextual strip follows the active decision, including after Undo/Redo, save/resume and human/AI handoff.
 5. Record scenario, phase, device/browser, orientation, reproduction steps and expected/actual result for each defect. Prioritize unintended orders, lost progress and inaccessible mandatory controls.
 
-After CI passes, implementation is closed; physical-device UAT remains author-led. Reopen only for concrete defects. Automated Chromium touch emulation does not establish physical-device usability.
+After CI passes, this previous closeout is complete; physical-device UAT remains author-led. The active UAT remediation above supersedes closure for its explicit scope. Automated Chromium touch emulation does not establish physical-device usability.
 
 ## Standing dispositions
 
@@ -59,9 +78,9 @@ Final controlled Kiev (seed 7, grade 3/3): 433 exact receipts, authenticated cam
 
 Evidence: [final acceptance](https://github.com/robert-kurcina/vpg-rc/actions/runs/45765064661), [topology qualification](https://github.com/robert-kurcina/vpg-rc/actions/runs/45763742040), [snapshot/ZOC qualification](https://github.com/robert-kurcina/vpg-rc/actions/runs/45764794647). Full completed plan: plans/archive/PLAN-revision-531.md. Earlier plans 524 and 490 retained.
 
-## Active backlog — bounded rationalization closeout
+## Deferred backlog — bounded rationalization closeout
 
-Author-approved scope reduction: prioritize return on effort; gameplay remains closed. The former P0–P8 and A–F backlog and detailed implementation history are retained in [the rationalization history](docs/codebase-rationalization-history.md), not active commitments.
+Author-approved scope reduction: prioritize return on effort; gameplay remains closed. Retained for tracking; do not resume R1–R4 during active UAT remediation or without explicit authorization. The former P0–P8 and A–F backlog and detailed implementation history are retained in [the rationalization history](docs/codebase-rationalization-history.md), not active commitments.
 
 Completed: inventory baseline (P0), storage lifecycle defects (P1), selected helper and controller consolidation, browser snapshot and map indexing (A), receipt hash and journal access (B), lazy AI history and command lookup (C), and active test manifest/runner (D1). PR61 corrected run [46060037699](https://github.com/robert-kurcina/vpg-rc/actions/runs/46060037699) passed all ten executed jobs including operational parity. PR62 run [46060428401](https://github.com/robert-kurcina/vpg-rc/actions/runs/46060428401) passed all nine executed jobs; optional profiling and parity skipped. The current focused suite is documented in [development layout](docs/development-layout.md).
 
@@ -89,7 +108,7 @@ R1 instrumentation: compare full pinned baseline and candidate worktrees on one 
 
 ### Acceptance and tracking
 
-For each PR record affected paths, evidence of debt, before/after measurements where meaningful, compatibility constraints, tests actually run and remaining limitations. Run relevant existing regressions per change; regenerate bundles from source when required. Gate rules/session/AI changes on exact controlled receipts and saved-state replay, UI/storage changes on real browser lifecycle and persistence where feasible, and packaging changes on static distribution verification. Compare performance on the same configuration; investigate material regressions rather than set an arbitrary speed target. No new rules, art, default policy, UX behavior or save-format changes.
+For each PR record affected paths, evidence of debt, before/after measurements where meaningful, compatibility constraints, tests actually run and remaining limitations. Run relevant existing regressions per change; regenerate bundles from source when required. Gate rules/session/AI changes on exact controlled receipts and saved-state replay, UI/storage changes on real browser lifecycle and persistence where feasible, and packaging changes on static distribution verification. Compare performance on the same configuration; investigate material regressions rather than set an arbitrary speed target. No new rules, art, default policy, save-format changes or UX behavior outside the explicit active UAT scope.
 
 Initial targeted scan confirmed repeated mounting has no guard/teardown, subscriptions lack disposal, and a rejected IndexedDB open can remain cached. Impact in normal single-mount navigation has not been established. Duplicate helper implementations and AI complexity are candidates, not proof of dead code. Repository-wide search returned no results; full inventory is P0, and no debt percentage is claimed.
 
