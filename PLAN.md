@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 556 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
+Revision 557 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
 
 ## Accepted scope
 
@@ -60,6 +60,8 @@ These are design references, not requirements to reproduce another game's rules 
 Combat overlay candidate: shared deduplicated occupied-hex polygons; native selection and defender-first adjacency, authoritative attacker-first targets and declarations; historical checked battle proposals and committed target hit areas; lab selected attackers and declarations. Clear/Escape refresh overlays. Historical committed attacker coverage and lab eligible-target coverage remain to be qualified/extended, as do exact browser selection-state tests. Focused role precedence and deduplication tests added. No local browser execution. PR79 run 49370881482 passed all active CI. Desktop hover candidate: shared delegated fine-pointer/focus treatment, lazy rendered-node eligibility cache, selected outline takes precedence; native session legal actions, historical action catalogue/proposals, lab legal moves and detached simultaneous declaration checks. Clear during pointer press/drag, no touch hover or state mutation. Native real-browser hover assertion added. Historical committed attacker and lab eligible-target combat overlays, full hover context coverage (including setup/support and group-only combat), device/browser validation remain open. Also correct lab empty-hex drag numeric ID recognition. No local browser execution.
 
 PR80 CI run 49374856612 completed successfully. Follow-up candidate: historical combat overlays now derive unresolved committed participants from the authoritative combat declaration and resolved battle ledger, including selected battle during its resolution; mechanics lab simultaneous combat target overlays validate declarations against detached state, with no live mutation or dice. Hosted regression checks historical proposal selection and clear against unchanged save where the Arduous opening exposes proposals. Non-simultaneous lab combat target eligibility, group-only hover, setup/support coverage and all-route drag equivalence still open. Physical UAT pending; no local browser execution.
+
+PR81 CI run 49378667200: eight jobs passed; hosted browser failed at Arduous battle proposal visibility. The regression used the contextual phase-action button, which can advance combat instead of opening the battle panel. Corrected to invoke the existing shell navigation directly and assert exact save preservation before selecting a proposal. Rerun required; no production rules or interaction changes in this correction. Hold further feature work until CI is green.
 
 ### Research-derived candidates — DEFERRED pending explicit author approval
 
