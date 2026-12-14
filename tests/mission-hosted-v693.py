@@ -296,6 +296,19 @@ with sync_playwright() as pw:
   after=snapshot(id)
   occupants=[u for u in after['state']['units'] if u.get('position')=={'x':order['x'],'y':order['y']} and u['strength']!='dead']
   assert {u['id'] for u in occupants}=={order['id'],order['other']}
+  # First click selects; repeated click exposes the adjacent lower counter.
+  # The engine receipt and save must remain byte-for-byte equivalent.
+  stack=page.locator(f'[data-native-unit="{order["id"]}"],[data-native-unit="{order["other"]}"]')
+  expect(stack).to_have_count(2)
+  top=stack.last.get_attribute('data-native-unit')
+  lower=stack.first.get_attribute('data-native-unit')
+  counter(top).locator('.counter-hit-area').click()
+  expect(counter(top)).to_have_attribute('aria-pressed','true')
+  assert stack.last.get_attribute('data-native-unit')==top
+  counter(top).locator('.counter-hit-area').click()
+  expect(page.locator('#message')).to_contain_text('Stack order swapped')
+  assert stack.last.get_attribute('data-native-unit')==lower
+  assert snapshot(id)==after
   page.locator('#undo').click();assert snapshot(id)['state']==before['state']
   page.locator('#redo').click();assert snapshot(id)['state']==after['state']
   print('PASS Moscow occupied-hex double-stack selection, movement and Undo/Redo',flush=True)

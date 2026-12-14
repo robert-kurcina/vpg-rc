@@ -56,6 +56,7 @@ const labelLoc=p=>p?`${String(p.x+1).padStart(2,'0')}${String(p.y+1).padStart(2,
 function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePath,aiObjectiveProfilePath,aiCaptureProfilePath,uiProfilePath}){
  let g=null,basePackage=null,baseProfile=null,session=null,board=null,mapBase=null,selection=[],legalCells=[],aiProfiles={},combatTarget=null,referenceTab='sequence';
  let boardByHex=null;
+ const visualStacks=new Map();
  const hexKey=(x,y)=>`${x},${y}`;
  const redoHistory=globalThis.WargameMissionStorage?.redoHistory();
  let displayControl=null,selectPanel=null,terrainTooltip=null,referenceDialog=null;
@@ -170,9 +171,19 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    return show(defenderFirst()?'Select an enemy defender to declare a battle.':'Select friendly attackers, then an enemy defender.',true);
   }
   if(['setup','move','redeployment'].includes(p.kind)){
-   // A direct counter click selects that counter, even when its occupied hex
-   // is also a legal stacking destination. Click the exposed hex to move there.
-   if(p.kind==='move'&&clickedId&&occupant&&selectable(occupant)){unitSelect(occupant.id,shift);return;}
+   if(p.kind==='move'){
+    const selected=findUnit(selection[0]),key=hexKey(x,y);
+    const intent=Counters.movementClick({selectedId:selected?.id,origin:selected?.position?hexKey(selected.position.x,selected.position.y):null,
+     hex:key,clickedId:clickedId&&selectable(occupant)?clickedId:null,legal:legalCells.some(q=>q.x===x&&q.y===y)});
+    if(intent==='same-origin'){
+     const stack=Counters.orderedStack(current().units.filter(u=>u.position?.x===x&&u.position?.y===y&&u.strength!=='dead'),visualStacks.get(key));
+     const swapped=Counters.swapBelow(stack,selected.id);
+     if(swapped)visualStacks.set(key,swapped.map(u=>u.id));
+     cleanSelection();show(swapped?'Stack order swapped.':'Selection cleared.');render();return;
+    }
+    if(intent==='select'){unitSelect(occupant.id,shift);return;}
+    if(intent==='cancel'){cleanSelection();show('Selection cleared.');render();return;}
+   }
    if(selection.length&&legalCells.some(q=>q.x===x&&q.y===y)){
     const unitId=selection[0];change({type:p.kind==='setup'?'setup-place':p.kind==='redeployment'?'redeploy-reserve':'move',unitId,x,y});return;
    }
@@ -231,9 +242,15 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
   for(const u of visible){
    const key=hexKey(u.position.x,u.position.y);
    if(!stacks.has(key))stacks.set(key,[]);
-   const stack=stacks.get(key);ordinal.set(u,stack.length);stack.push(u);
+   stacks.get(key).push(u);
   }
-  for(const u of visible){
+  for(const key of visualStacks.keys())if(!stacks.has(key))visualStacks.delete(key);
+  for(const [key,group] of stacks){
+   const ordered=Counters.orderedStack(group,visualStacks.get(key));
+   if(visualStacks.has(key))visualStacks.set(key,ordered.map(u=>u.id));
+   stacks.set(key,ordered);ordered.forEach((u,i)=>ordinal.set(u,i));
+  }
+  for(const u of [...stacks.values()].flat()){
    const c=pos(u.position.x,u.position.y);if(!c)continue;
    const peers=stacks.get(hexKey(u.position.x,u.position.y));
    const offset=peers.length>1?(ordinal.get(u)-(peers.length-1)/2)*counterSize*0.30:0;
@@ -414,7 +431,11 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    scroll.append(Display.renderCRT(rules.combat.table,rules.combat.crtVariant||'standard'));holder.append(scroll);
    add('p',(rules.combat.crtVariant==='advanced'?'Advanced CRT (user-supplied eight-column matrix). ':'Standard B4M CRT. ')+'Attacks below the active CRT minimum cannot be declared.');
   }
-  for(const button of document.querySelectorAll('[data-reference]')){
+  document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.key!=='Escape'||phase()?.kind!=='move'||!selection.length)return;
+  cleanSelection();show('Selection cleared.');render();
+ });
+ for(const button of document.querySelectorAll('[data-reference]')){
    const active=button.dataset.reference===referenceTab;
    button.setAttribute('aria-selected',String(active));button.classList.toggle('active',active);
   }
@@ -556,6 +577,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    applyAdvancedCRT(packageForGame,CRT,g.game.id);
   }
   g=E.build(packageForGame);
+  visualStacks.clear();
   session=S.create({scenarioId:g.game.id,engine:'generic-hex-v1',config:g,state:{...E.start(g,seed,$('manual-setup').checked?'manual':'auto-reference',{openingRedeployment:$('candidate-redeployment').checked}),missionSeed:seed}});
   cleanSelection();show('Native session started. Select a counter or finish the phase.');render();
  }
@@ -654,7 +676,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    const decoded=globalThis.WargamePlayerSaveConfig?globalThis.WargamePlayerSaveConfig.unpack(input,playerStrategies):{save:input,players:{assignment:'manual',german:'baseline',soviet:'baseline'}};const payload=decoded.save;
    const {restored,chosen}=resolvePortableSession(payload);
    if(aiRunning)throw Error('Wait for the current AI side to finish');
-   g=chosen;session=restored;applyPlayers(decoded.players);if($('advanced-crt'))$('advanced-crt').checked=g.rules.combat.crtVariant==='advanced';
+   g=chosen;session=restored;visualStacks.clear();applyPlayers(decoded.players);if($('advanced-crt'))$('advanced-crt').checked=g.rules.combat.crtVariant==='advanced';
    if($('stacking-mode'))$('stacking-mode').value=g.rules.specialRules.some(x=>x.module==='stacked-battle-v1')?'double':'historical';
    if($('victory-mode'))$('victory-mode').value=g.objectives.graduatedVictory?'graduated':'historical';
    cleanSelection();show('Validated native session restored.');render();return true;

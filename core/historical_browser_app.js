@@ -266,7 +266,12 @@ function piece(unit,x,y,index,total,activated=false,isStackTop=false,extraToolti
   'class="counter-vector official-counter'+(isStackTop?' buildup-stack-top':'')+'"'+(setupActive||movesFor(unit.id).length?' role="button" tabindex="0" aria-label="'+enc('Select counter '+unit.id)+'"':''))
   .replace('<title>','<title>'+(extraTooltip?enc(extraTooltip)+' · ':'') );
 }
-function stackAt(hex,units){return BuildupMap.orderedStack(units,stackTopByHex.get(hex));}
+function stackAt(hex,units){
+ const known=stackTopByHex.get(hex);
+ const ordered=Art.orderedStack(units,known);
+ if(known)stackTopByHex.set(hex,ordered.map(u=>u.id));
+ return ordered;
+}
 function currentBuildupMap(state){return BuildupMap.model({phaseKind:setupActive?null:view?.phaseKind,
  commands:actionList,units:state.units,mode:buildupMode,slotId:buildupSlot,reserveId:buildupReserve});}
 function currentSupportMap(){
@@ -292,13 +297,15 @@ function supportMapHit(hex){
  supportTargetHex=hex;refreshSupportWindow();showBoard();supportWindow?.revealTarget();message('Review target '+hex+' and confirm in the Support Window.');return true;
 }
 
-function rotateStack(hex){
+function rotateStack(hex,selectedId=null){
  if(setupActive||!human||aiRunning)return false;
  const stacks=Object.values(uiSnapshot().state.units||{}).filter(u=>u.hex===hex&&
   !['eliminated','dead'].includes(u.strengthStatus));
- const next=BuildupMap.nextTop(stacks,stackTopByHex.get(hex));
- if(!next)return false;
- stackTopByHex.set(hex,next);showBoard();
+ const ordered=stackAt(hex,stacks);
+ const swapped=Art.swapBelow(ordered,selectedId||ordered.at(-1)?.id);
+ if(!swapped)return false;
+ const next=swapped.at(-1).id;
+ stackTopByHex.set(hex,swapped.map(u=>u.id));showBoard();
  const m=currentBuildupMap(uiSnapshot().state);
  const target=BuildupMap.actionAtHex({...m,mode:'repair'},hex,stackAt(hex,stacks));
  message('Stack at '+hex+' swapped. Top: '+next+'.'+
@@ -1193,8 +1200,18 @@ async function start(){
    }
    if(!humanActionBlocked()&&moveSelection&&hex){
     const options=movesFor(moveSelection).filter(a=>a.request.path.at(-1)===hex);
+    const intent=Art.movementClick({selectedId:moveSelection,origin:current.state.units[moveSelection]?.hex,
+     hex,clickedId:unit?.dataset.unitId,legal:options.length>0});
+    if(intent==='same-origin'){
+     const selected=moveSelection;clearMoveSelection();clearActionFilter();renderActions();
+     if(!rotateStack(hex,selected)){showBoard();message('Selection cleared.');}
+     return true;
+    }
+    if(intent==='cancel'){clearMoveSelection();clearActionFilter();renderActions();showBoard();message('Selection cleared.');return true;}
+    if(intent==='commit'){
     if(options.length===1){if(choose(options[0]))root.WargameResponsiveShell?.openAt('orders-section');return true;}
     if(options.length>1){moveDestination=hex;clearActionFilter();renderActions();showBoard();message('Choose the movement route or mode from Orders.');root.WargameResponsiveShell?.openAt('orders-section');return true;}
+    }
    }
    if(!humanActionBlocked()&&hex){
     const battle=actionList.find(a=>a.action?.type==='select-battle'&&a.action.defenderHex===hex);

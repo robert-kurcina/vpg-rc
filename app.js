@@ -35,8 +35,29 @@ function clickHex(x,y,shift=false,clickedId=null){
  if(unit)inspectedUnit=unit.id;
  if(state.over){if(unit){show(`Top counter: ${unit.id} (game over).`);render();}return;}
  const phase=E.currentPhase(game,state),ph=phase.kind;
- if(!setupMode&&ph==='move'&&chosen.length&&!clickedId&&E.legalMoves(game,state,chosen[0]).some(v=>v.x===x&&v.y===y)){
-  const id=chosen[0];if(E.move(game,state,id,x,y)){show(`${id} moved to ${x},${y}.`);clearSelection();render();return;}
+ if(!setupMode&&ph==='move'){
+  const selected=state.units.find(u=>u.id===chosen[0]);
+  const clicked=clickedId?pieces.find(u=>u.id===clickedId):null;
+  const key=p=>p?String(p.x)+','+String(p.y):null;
+  const legal=!!selected&&E.legalMoves(game,state,selected.id).some(v=>v.x===x&&v.y===y);
+  const intent=WargameCounterVisuals.movementClick({selectedId:selected?.id,origin:key(selected?.position),
+   hex:key({x,y}),clickedId:clicked&&E.unitSide(clicked)===state.side?clicked.id:null,legal});
+  if(intent==='same-origin'){
+   const swapped=stackView.swapBelow(pieces,{x,y},selected.id);
+   clearSelection();show(swapped?'Stack order swapped.':'Selection cleared.');render();return;
+  }
+  if(intent==='commit'){
+   if(E.move(game,state,selected.id,x,y)){show(selected.id+' moved to '+x+','+y+'.');clearSelection();}
+   else show('That is not a legal destination.');
+   render();return;
+  }
+  if(intent==='cancel'){clearSelection();show('Selection cleared.');render();return;}
+  const pick=clicked||unit;
+  if(pick&&E.unitSide(pick)===state.side){
+   chosen=[pick.id];inspectedUnit=pick.id;highlights=E.legalMoves(game,state,pick.id);
+   show(pick.id+' · '+pick.type+' · CF '+E.visibleCounter(pick).combat+' · '+highlights.length+' legal destinations');
+  }else show(pick?'Top counter: '+pick.id+' · '+pick.type+'. Not selectable for orders in this phase.':'Select a friendly counter first.');
+  render();return;
  }
  if(setupMode){
   if(chosen.length){const id=chosen[0];if(E.relocateSetup(game,state,id,x,y)){show(`${id} placed at ${x},${y}.`);clearSelection();}else if(unit&&unit.id===id){clearSelection();show('Setup selection cleared.');}else show('Illegal setup placement or swap.');}
@@ -223,6 +244,10 @@ $('terrain-tiles-toggle')?.addEventListener('change',()=>render());
 
 $('terrain-number-toggle')?.addEventListener('change',()=>{const layer=$('board').querySelector('[data-overlay="hex-numbers"]');if(layer)layer.style.display=$('terrain-number-toggle').checked?'inline':'none';else render();});
 $('terrain-grid-toggle')?.addEventListener('change',()=>{const layer=$('board').querySelector('[data-layer="hex-grid"]');if(layer)layer.style.display=$('terrain-grid-toggle').checked?'inline':'none';else render();});
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.key!=='Escape'||!game||!state||setupMode||E.currentPhase(game,state)?.kind!=='move'||!chosen.length)return;
+ clearSelection();show('Selection cleared.');render();
+});
 $('restart').addEventListener('click',()=>{if(game){state=E.start(game,7041);stackView.reset();setupMode=false;clearSelection();show('Game reset');render();}});
 $('setup-toggle').addEventListener('click',()=>{setupMode=!setupMode;clearSelection();show(setupMode?'Setup: select a counter and then a legal location.':'Setup finished.');render();});
 $('apply-replacement').addEventListener('click',()=>{const raw=$('replacement-choice').value;if(!raw)return;

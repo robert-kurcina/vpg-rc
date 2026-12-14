@@ -128,5 +128,31 @@ function layer(units,centerFor,factionColor,{width=44,height=44,selectedIds=[],a
  }
  return out+'</g>';
 }
-return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer});
+// Presentation-only movement intent. Callers supply authoritative legality;
+// this does not calculate moves, mutate unit state or dispatch an order.
+// Clicking a visible counter selects it; clicking the exposed legal hex
+// commits. A repeated click on the selected counter may expose the one below.
+function movementClick({selectedId=null,origin=null,hex=null,clickedId=null,legal=false}={}){
+ if(clickedId!=null){
+  if(selectedId===clickedId&&origin===hex)return 'same-origin';
+  return 'select';
+ }
+ if(selectedId!=null&&legal&&hex!==origin)return 'commit';
+ return selectedId!=null?'cancel':'none';
+}
+function orderedStack(units,known=[]){
+ const byId=new Map(units.map(u=>[u.id,u]));
+ const result=[];
+ for(const id of known){if(byId.has(id)){result.push(byId.get(id));byId.delete(id);}}
+ result.push(...byId.values());
+ return result;
+}
+function swapBelow(units,id){
+ const index=units.findIndex(u=>u.id===id);
+ if(index<1)return null;
+ const result=[...units];
+ [result[index-1],result[index]]=[result[index],result[index-1]];
+ return result;
+}
+return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer,movementClick,orderedStack,swapBelow});
 });
