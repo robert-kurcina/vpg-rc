@@ -1,4 +1,4 @@
-/* Non-interactive desktop map reference; reads source cells and scenario rules.
+/* Non-interactive pointer-following map reference; reads source cells and scenario rules.
  * Never computes a legal move, certifies a hexside, or changes game state.
  */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.WargameTerrainTooltips=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){'use strict';
@@ -78,7 +78,7 @@
    lines.push('Source status: provisional; do not use as verified rules evidence');
   return lines.join('\n');
  }
- // A placement is calculated once per hovered hex and never follows cursor jitter.
+ // Position follows the latest pointer; only content is keyed by hex.
  // Direction names refer to the panel's position relative to its anchor.
  // A separate noninteractive pointer avoids clipping by the panel's overflow rule.
  function placement(x,y,width,height,viewportWidth,viewportHeight){
@@ -112,8 +112,11 @@
   const pointer=document.createElement('div');pointer.className='wargame-tooltip-pointer';
   pointer.setAttribute('aria-hidden','true');pointer.hidden=true;document.body.append(pointer);
   let timer=null,pendingHex=null,visibleHex=null,dismissedHex=null,priorVisible=false;
+  let latest=null,frame=null,measured=null,touch=null;
+  function stopFrame(){if(frame!==null)cancelAnimationFrame(frame);frame=null;}
+  function queuePlace(){if(frame!==null)return;frame=requestAnimationFrame(()=>{frame=null;if(visibleHex&&latest)place(latest.x,latest.y);});}
   function cancel(){if(timer!==null){clearTimeout(timer);timer=null;}pendingHex=null;}
-  function hide(){cancel();priorVisible=!!visibleHex;visibleHex=null;node.hidden=true;pointer.hidden=true;delete node.dataset.hex;}
+  function hide(){cancel();stopFrame();measured=null;priorVisible=!!visibleHex;visibleHex=null;node.hidden=true;pointer.hidden=true;delete node.dataset.hex;}
   function fill(hex){
    const lines=describe(map.get(hex),{...gameRules,sourceSides}).split('\n');node.replaceChildren();
    const heading=document.createElement('div');heading.className='wargame-tooltip-heading';heading.textContent=lines.shift();node.append(heading);
@@ -123,38 +126,75 @@
    const footer=document.createElement('div');footer.className='wargame-tooltip-note';footer.textContent='Base effects only · weather, units and phases may alter results';node.append(footer);
   }
   function place(x,y){
-   const rect=node.getBoundingClientRect();
+   const rect=measured||(measured=node.getBoundingClientRect());
    const layout=placement(x,y,rect.width,rect.height,innerWidth,innerHeight);
    node.style.left=layout.left+'px';node.style.top=layout.top+'px';
    pointer.dataset.side=layout.side;
    pointer.style.left=layout.arrowX+'px';pointer.style.top=layout.arrowY+'px';
    pointer.hidden=false;
   }
-  function reveal(hex,x,y){
+  function reveal(hex){
    timer=null;pendingHex=null;
-   if(dismissedHex===hex||!settings.get().terrainTooltips||!canHover()||!surface.isConnected)return;
-   fill(hex);node.hidden=false;node.dataset.hex=hex;visibleHex=hex;priorVisible=true;place(x,y);
+   if(dismissedHex===hex||!settings.get().terrainTooltips||(!touch?.inspecting&&!canHover())||!surface.isConnected)return;
+   fill(hex);node.hidden=false;node.dataset.hex=hex;visibleHex=hex;priorVisible=true;measured=null;if(latest)place(latest.x,latest.y);
   }
-  function onmove(event){
-   if(event.pointerType&&event.pointerType!=='mouse'||event.buttons||!settings.get().terrainTooltips||!canHover())return hide();
-   const hit=event.target.closest?.('[data-hex],[data-board-cell],[data-native-unit],[data-unit-id]');
+  function hexAt(target){
+   const hit=target?.closest?.('[data-hex],[data-board-cell],[data-native-unit],[data-unit-id]');
    let hex=hit?.getAttribute('data-hex')||hit?.getAttribute('data-board-cell');
    if(!hex&&typeof unitsAtHex==='function')hex=unitsAtHex(hit);
-   if(!map.has(hex)){dismissedHex=null;return hide();}
-   if(hex!==dismissedHex)dismissedHex=null;
-   if(visibleHex===hex)return; // retain original anchor, do not follow cursor
-   if(pendingHex===hex)return; // pointer jitter within one hex
-   const quick=!!visibleHex||priorVisible;
-   hide();pendingHex=hex;
-   const x=event.clientX,y=event.clientY;
-   timer=setTimeout(()=>reveal(hex,x,y),quick?NEXT_HEX_MS:FIRST_HOVER_MS);
+   return map.has(hex)?hex:null;
   }
-  function onexit(){hide();dismissedHex=null;priorVisible=false;}
-  function onkey(event){if(event.key==='Escape'&&(visibleHex||pendingHex)){dismissedHex=visibleHex||pendingHex;hide();}}
+  function track(hex,x,y,immediate=false){
+   latest={x,y};
+   if(!hex){dismissedHex=null;hide();return;}
+   if(hex!==dismissedHex)dismissedHex=null;
+   if(visibleHex===hex){queuePlace();return;}
+   if(pendingHex===hex)return;
+   const quick=!!visibleHex||priorVisible;
+   if(immediate){cancel();stopFrame();reveal(hex);return;}
+   hide();pendingHex=hex;
+   timer=setTimeout(()=>reveal(hex),quick?NEXT_HEX_MS:FIRST_HOVER_MS);
+  }
+  function onmove(event){
+   if(event.pointerType==='touch')return;
+   if(event.pointerType&&event.pointerType!=='mouse'||event.buttons||!settings.get().terrainTooltips||!canHover())return hide();
+   track(hexAt(event.target),event.clientX,event.clientY);
+  }
+  // A stationary hold on terrain enters inspection; ordinary single-finger
+  // pan and counter drag retain priority before the hold threshold.
+  function touchStart(e){
+   if(e.touches.length!==1){endTouch();return;}
+   const t=e.touches[0],target=document.elementFromPoint(t.clientX,t.clientY);
+   if(!settings.get().terrainTooltips||target?.closest('[data-native-unit],[data-unit-id]'))return;
+   const hex=hexAt(target);if(!hex)return;
+   endTouch();touch={x:t.clientX,y:t.clientY,id:t.identifier,inspecting:false};
+   latest={x:t.clientX,y:t.clientY};
+   touch.timer=setTimeout(()=>{
+    if(!touch||!settings.get().terrainTooltips)return;
+    touch.inspecting=true;surface.dataset.terrainInspecting='true';reveal(hex);
+   },FIRST_HOVER_MS);
+  }
+  function touchMove(e){
+   if(!touch)return;
+   if(e.touches.length!==1){endTouch();return;}
+   const t=e.touches[0];
+   if(!touch.inspecting){if(Math.hypot(t.clientX-touch.x,t.clientY-touch.y)>9)endTouch();return;}
+   if(e.cancelable)e.preventDefault();
+   track(hexAt(document.elementFromPoint(t.clientX,t.clientY)),t.clientX,t.clientY,true);
+  }
+  function endTouch(){
+   if(touch){clearTimeout(touch.timer);touch=null;delete surface.dataset.terrainInspecting;hide();}
+  }
+  function onexit(){endTouch();hide();dismissedHex=null;priorVisible=false;}
+  function onkey(event){if(event.key==='Escape'&&(visibleHex||pendingHex)){dismissedHex=visibleHex||pendingHex;endTouch();hide();}}
   const onvisibility=()=>{if(document.hidden)onexit();};
   surface.addEventListener('pointermove',onmove);
   surface.addEventListener('pointerleave',onexit);
   surface.addEventListener('pointerdown',onexit);
+  surface.addEventListener('touchstart',touchStart,{passive:true});
+  surface.addEventListener('touchmove',touchMove,{passive:false});
+  surface.addEventListener('touchend',endTouch);
+  surface.addEventListener('touchcancel',endTouch);
   surface.addEventListener('pointercancel',onexit);
   surface.addEventListener('wheel',onexit,{passive:true});
   surface.addEventListener('contextmenu',onexit);
@@ -165,7 +205,8 @@
   window.addEventListener('resize',onexit);
   const destroy=()=>{
    onexit();surface.removeEventListener('pointermove',onmove);surface.removeEventListener('pointerleave',onexit);
-   surface.removeEventListener('pointerdown',onexit);surface.removeEventListener('pointercancel',onexit);
+   surface.removeEventListener('pointerdown',onexit);
+   surface.removeEventListener('touchstart',touchStart);surface.removeEventListener('touchmove',touchMove);surface.removeEventListener('touchend',endTouch);surface.removeEventListener('touchcancel',endTouch);surface.removeEventListener('pointercancel',onexit);
    surface.removeEventListener('wheel',onexit);surface.removeEventListener('contextmenu',onexit);
    document.removeEventListener('scroll',onexit,true);document.removeEventListener('keydown',onkey);
    document.removeEventListener('visibilitychange',onvisibility);window.removeEventListener('blur',onexit);window.removeEventListener('resize',onexit);node.remove();pointer.remove();
