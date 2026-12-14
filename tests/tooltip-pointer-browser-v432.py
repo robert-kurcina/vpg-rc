@@ -39,7 +39,7 @@ with sync_playwright() as pw:
             a=check(700,300,'right')
             pos=arrow.evaluate('el=>[el.style.left,el.style.top,el.dataset.side]')
             target.dispatch_event('pointermove',{'pointerType':'mouse','clientX':740,'clientY':390,'bubbles':True})
-            assert arrow.evaluate('el=>[el.style.left,el.style.top,el.dataset.side]')==pos
+            page.wait_for_function("JSON.stringify([document.querySelector('.wargame-tooltip-pointer').style.left,document.querySelector('.wargame-tooltip-pointer').style.top,document.querySelector('.wargame-tooltip-pointer').dataset.side])!==JSON.stringify("+json.dumps(pos)+")")
             page.keyboard.press('Escape');assert tip.is_hidden() and arrow.is_hidden()
             page.locator('#map-scroll').dispatch_event('pointerleave',{'bubbles':True})
             check(1490,300,'left')
@@ -52,7 +52,7 @@ with sync_playwright() as pw:
                 out=ROOT/'rules/audit/visual/arduous-terrain-notch-hover-v432.png';out.parent.mkdir(parents=True,exist_ok=True)
                 page.screenshot(path=str(out),full_page=False)
             assert not errors,(game,errors)
-            results.append({'game':game,'rightAndLeftSides':True,'cursorJitterStable':True,'dismissesWithPanel':True,'nonInteractive':True,'errors':errors})
+            results.append({'game':game,'rightAndLeftSides':True,'followsPointer':True,'dismissesWithPanel':True,'nonInteractive':True,'errors':errors})
             page.close()
         # Synthetic edge positions through the real game instance in a narrow desktop viewport.
         page=browser.new_page(viewport={'width':380,'height':800},is_mobile=False,has_touch=False)
