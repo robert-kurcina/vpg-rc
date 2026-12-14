@@ -258,5 +258,31 @@ function movementEnvelopeSvg(cells,selected,neighbor,vertices,origin=null){
  '<path data-movement-perimeter="true" d="'+edges.map(e=>'M'+point(e.points[0])+' L'+point(e.points[1])).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
  '</g>';
 }
-return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer,movementClick,orderedStack,swapBelow,mountMovementDrag,movementEnvelope,movementEnvelopeSvg});
+// Combat overlay is deliberately per occupied hex, not a movement union.
+const COMBAT_HEX_STYLE=Object.freeze({
+ candidate:{color:'#946200',opacity:.09,width:1.8,dash:'4 3'},
+ attacker:{color:'#946200',opacity:.23,width:3.5,dash:''},
+ target:{color:'#a52e39',opacity:.10,width:2,dash:'4 3'},
+ defender:{color:'#a52e39',opacity:.23,width:3.5,dash:''},
+ committed:{color:'#62517f',opacity:.17,width:3,dash:'7 3'}
+});
+function combatHexes(cells,groups,vertices){
+ const sets=Object.fromEntries(Object.keys(COMBAT_HEX_STYLE).map(k=>[k,new Set(groups[k]||[])]));
+ const result=[];
+ // At most one polygon per hex. Committed > selected > candidate.
+ for(const c of cells){
+  const kind=['committed','defender','attacker','target','candidate'].find(k=>sets[k].has(c.id));
+  if(kind)result.push({id:c.id,kind,points:vertices(c)});
+ }
+ return result;
+}
+function combatHexSvg(cells,groups,vertices){
+ const hexes=combatHexes(cells,groups,vertices);
+ if(!hexes.length)return '';
+ return '<g data-combat-hex-overlay="true" pointer-events="none" aria-hidden="true">'+hexes.map(h=>{
+  const s=COMBAT_HEX_STYLE[h.kind];
+  return '<polygon data-combat-hex="'+safe(h.id)+'" data-combat-role="'+h.kind+'" points="'+h.points.map(p=>p.map(fmt).join(',')).join(' ')+'" fill="'+s.color+'" fill-opacity="'+s.opacity+'" stroke="'+s.color+'" stroke-width="'+s.width+'" stroke-dasharray="'+s.dash+'" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
+ }).join('')+'</g>';
+}
+return Object.freeze({KINDS,NATO,PALETTES,COUNTER_TO_HEX_HEIGHT,sizeForHexHeight,sizeForMap,model,piece,layer,movementClick,orderedStack,swapBelow,mountMovementDrag,movementEnvelope,movementEnvelopeSvg,combatHexes,combatHexSvg});
 });
