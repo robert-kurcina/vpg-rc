@@ -613,6 +613,8 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    });
    globalThis.WargameTouchMap.mount({scroll:$('map-scroll'),stage:$('map'),toolbar:$('map-navigation'),minimumWidth:0,counterDrag:drag});
    globalThis.WargameMissionLoading?.stage('Preparing campaign and legal orders…');
+   const launch=globalThis.WargameMissionLaunch?.read(document.documentElement.dataset.missionId||'battle-for-moscow');
+   if(launch){applyPlayers({...launch,germanDifficulty:Number(launch.germanDifficulty),sovietDifficulty:Number(launch.sovietDifficulty)});$('advanced-crt').checked=launch.crt==='advanced';$('victory-mode').value=launch.victory;$('stacking-mode').value=launch.stacking;$('manual-setup').checked=launch.deployment==='manual';$('candidate-redeployment').checked=launch.deployment==='custom';}
    start();
   }catch(err){globalThis.WargameMissionLoading?.fail(err);$('game-status').textContent='Game unavailable: '+err.message;show(err.message,true);console.error(err);}
  }
@@ -692,7 +694,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
  $('native-ai-assignment')?.addEventListener('change',()=>{pauseAutomatic();aiAssignment=$('native-ai-assignment').value;syncAutomatic();});
  $('native-ai-resume')?.addEventListener('click',()=>{if(aiRunning){pauseAutomatic();syncAutomatic();return;}if(aiAssignment==='manual')return;if(aiPaused)aiPaused=false;else pauseAutomatic();syncAutomatic();});
  $('advanced-crt')?.addEventListener('change',()=>show(($('advanced-crt').checked?'Advanced':'Standard')+' CRT selected for the next new game. Active combat rules remain unchanged.'));
- $('new-game').addEventListener('click',start);
+ $('new-game').addEventListener('click',()=>{if(aiRunning)return show('Stop computer play before starting a new mission.',true);if(!globalThis.WargameMissionLaunch||!document.documentElement.dataset.missionId)return start();if(confirm('Start a new mission? Unsaved progress will be discarded.'))location.assign('../../../index.html?new='+encodeURIComponent(document.documentElement.dataset.missionId));});
  document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.key!=='Escape'||!session||humanBlocked()||(!selection.length&&!combatTarget))return;
   if(globalThis.WargameResponsiveShell?.getMode()==='mobile'&&globalThis.WargameResponsiveShell.isOpen())return;
