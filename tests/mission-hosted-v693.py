@@ -218,6 +218,9 @@ with sync_playwright() as pw:
   assert order,'No legal opening movement fixture'
   before=snapshot('battle-for-moscow')
   counter=page.locator('[data-native-unit="'+order['id']+'"]')
+  counter.locator('.counter-hit-area').hover()
+  expect(counter).to_have_attribute('data-action-hover','available')
+  assert snapshot('battle-for-moscow')==before
   counter.locator('.counter-hit-area').click()
   expect(counter).to_have_attribute('aria-pressed','true')
   assert snapshot('battle-for-moscow')==before
