@@ -267,7 +267,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    const c=pos(u.position.x,u.position.y);if(!c)continue;
    const peers=stacks.get(hexKey(u.position.x,u.position.y));
    const offset=peers.length>1?(ordinal.get(u)-(peers.length-1)/2)*counterSize*0.30:0;
-   const hit=mkSvg('g',{'data-native-unit':u.id,'class':'native-counter-layer',role:'button',tabindex:0,'aria-label':`Counter ${u.id}`,'aria-pressed':selection.includes(u.id)});
+   const hit=mkSvg('g',{'data-native-unit':u.id,'class':'native-counter-layer',style:'outline:none!important;outline-offset:0!important;-webkit-tap-highlight-color:transparent',role:'button',tabindex:0,'aria-label':`Counter ${u.id}`,'aria-pressed':selection.includes(u.id)});
    hit.innerHTML=Counters.piece(u,c[0]-counterSize/2+offset,c[1]-counterSize/2+offset,displayColor(E.unitSide(u)),{width:counterSize,height:counterSize,selected:selection.includes(u.id),activated:activated.has(u.id)});
    hit.addEventListener('click',ev=>{ev.stopPropagation();cellClick(u.position.x,u.position.y,u.id,ev.shiftKey);});
    hit.addEventListener('keydown',ev=>{if(!['Enter',' '].includes(ev.key))return;ev.preventDefault();ev.stopPropagation();cellClick(u.position.x,u.position.y,u.id,ev.shiftKey);});

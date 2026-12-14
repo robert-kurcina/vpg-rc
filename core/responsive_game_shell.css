@@ -126,7 +126,7 @@ body[data-layout-mode="mobile"]>header:has(#mission-phase-bar){max-height:none!i
 
 /* Visible keyboard focus on actual interactive SVG targets. */
 .native-board-hit:focus-visible,#counter-overlay [role="button"]:not(.official-counter):focus-visible{outline:2px solid #25669a;outline-offset:2px}
-.native-counter-layer:focus-visible,#counter-overlay .official-counter:focus-visible{outline:none}
+.native-counter-layer,#counter-overlay .official-counter{outline:none!important;outline-offset:0!important;-webkit-tap-highlight-color:transparent}
 
 /* Shared settings categories; the underlying controls retain their original IDs. */
 .settings-category{border:1px solid #cbd6db;border-radius:5px;margin:0 0 10px;background:#fff;color:#203640}
