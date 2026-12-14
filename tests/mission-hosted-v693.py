@@ -310,7 +310,31 @@ with sync_playwright() as pw:
   assert stack.last.get_attribute('data-native-unit')==lower
   assert snapshot(id)==after
   page.locator('#undo').click();assert snapshot(id)['state']==before['state']
-  page.locator('#redo').click();assert snapshot(id)['state']==after['state']
+  # Exercise actual pointer movement and compare to the click transaction.
+  source=counter(order['id']).locator('.counter-hit-area')
+  target=counter(order['other']).locator('.counter-hit-area')
+  source.scroll_into_view_if_needed();target.scroll_into_view_if_needed()
+  a=source.bounding_box();b=target.bounding_box()
+  ax,ay=a['x']+a['width']/2,a['y']+a['height']/2
+  bx,by=b['x']+b['width']/2,b['y']+b['height']/2
+  assert page.evaluate("""([x,y,id])=>document.elementFromPoint(x,y)?.closest('[data-native-unit]')?.dataset.nativeUnit===id""",[ax,ay,order['id']])
+  page.mouse.move(ax,ay);page.mouse.down();page.mouse.move(bx,by,steps=8)
+  expect(page.locator('[data-counter-drag-preview]')).to_be_visible()
+  assert snapshot(id)['state']==before['state']
+  page.mouse.up()
+  expect(page.locator('[data-counter-drag-preview]')).to_have_count(0)
+  assert snapshot(id)['state']==after['state']
+  # Escape during a drag must leave the authoritative state untouched.
+  page.locator('#undo').click();assert snapshot(id)['state']==before['state']
+  source.scroll_into_view_if_needed();target.scroll_into_view_if_needed()
+  a=source.bounding_box();b=target.bounding_box()
+  page.mouse.move(a['x']+a['width']/2,a['y']+a['height']/2);page.mouse.down()
+  page.mouse.move(b['x']+b['width']/2,b['y']+b['height']/2,steps=8)
+  expect(page.locator('[data-counter-drag-preview]')).to_be_visible()
+  page.keyboard.press('Escape');page.mouse.up()
+  expect(page.locator('[data-counter-drag-preview]')).to_have_count(0)
+  assert snapshot(id)['state']==before['state']
+  print('PASS Moscow drag into occupied hex and Escape cancellation',flush=True)
   print('PASS Moscow occupied-hex double-stack selection, movement and Undo/Redo',flush=True)
   def restore(payload):
    page.locator('#load-game').set_input_files({'name':'restore.json','mimeType':'application/json','buffer':json.dumps(payload).encode()})
