@@ -1220,8 +1220,11 @@ async function start(){
   if(!setupOnly)terrainTooltip=root.WargameTerrainTooltips.mount({surface:$('map-scroll'),board:map,settings:displayControl,
    gameRules:{movement:profile,combat:combatPolicy},edgeBoard:E.MovementReference.build(map,profile).board,unitsAtHex:el=>{const id=el?.closest?.('[data-unit-id]')?.dataset.unitId;return (setupActive?(candidateMode?candidateEditor:deployment)?.snapshot().units:uiSnapshot().state.units)?.[id]?.hex||null}});
   root.WargameMissionLoading?.stage('Preparing campaign and legal orders…');
+  const launch=root.WargameMissionLaunch?.read(document.documentElement.dataset.missionId||config.scenarioId);
+  if(launch&&!setupOnly){crtPreference=launch.crt;victoryPreference=launch.victory;applyPlayers({...launch,germanDifficulty:Number(launch.germanDifficulty),sovietDifficulty:Number(launch.sovietDifficulty)});}
   reset();
-  $('new-game').onclick=reset;
+  if(launch?.deployment==='custom'&&!setupOnly)enterSetup();
+  $('new-game').onclick=()=>{if(aiRunning){message('Stop computer play before starting a new mission.');return;}if(!root.WargameMissionLaunch||!document.documentElement.dataset.missionId)return reset();if(confirm('Start a new mission? Unsaved progress will be discarded.'))location.assign('../../../index.html?new='+encodeURIComponent(document.documentElement.dataset.missionId));};
   $('configure-setup').onclick=()=>{try{enterSetup();selectPanel('play')}catch(e){message(e.message)}};
   $('setup-mix').onclick=setupShuffle;
   $('setup-ready').onclick=beginFromSetup;

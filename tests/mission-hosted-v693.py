@@ -22,6 +22,22 @@ with sync_playwright() as pw:
  def selector():
   expect(page.locator('[data-mission]')).to_have_count(5)
  def card(id):return page.locator(f'[data-mission="{id}"]')
+ def resume_modal():
+  if not page.locator('#resume-wizard').is_visible():page.locator('#launch-resume').click()
+ def resume_mission(id):
+  resume_modal();card(id).locator('[data-resume]').click()
+ def launch_mission(id):
+  if page.locator('#resume-wizard').is_visible():page.locator('#resume-close').click()
+  page.locator('#launch-new').click()
+  expect(page.locator('#wizard-steps [aria-current="step"]')).to_contain_text('Mission')
+  page.locator('#wizard-fields select[name="id"]').select_option(id)
+  for step in ['Players','Rules','Deployment','Review']:
+   page.locator('#wizard-next').click()
+   expect(page.locator('#wizard-steps [aria-current="step"]')).to_contain_text(step)
+  page.locator('#wizard-back').click()
+  expect(page.locator('#wizard-fields select[name="deployment"]')).to_have_value('historical')
+  page.locator('#wizard-next').click()
+  page.locator('#wizard-next').click()
  def ready(id):
   page.wait_for_function("""id=>document.getElementById('mission-loading')?.dataset.state==='error'||(id==='battle-for-moscow'?!!window.__nativePreviewReady:!!window.HistoricalBrowserPreview)""",arg=id)
   if page.locator('#mission-loading').get_attribute('data-state')=='error':
@@ -318,7 +334,7 @@ with sync_playwright() as pw:
   page.locator('#seed').fill('7')
   page.locator('#stacking-mode').select_option('double')
   page.locator('#settings-section details.settings-category').filter(has=page.locator('#new-game')).locator('summary').click()
-  page.locator('#new-game').click()
+  page.evaluate("window.__nativePreview ? __nativePreview.start() : HistoricalBrowserPreview.reset()")
   if gear.get_attribute('aria-pressed')=='true':gear.click()
   opening=snapshot(id)
   for _ in range(5):
@@ -564,12 +580,12 @@ with sync_playwright() as pw:
   # Existing new-game control is retained in Settings maintenance.
   gear.click()
   page.locator('#settings-section details.settings-category').filter(has=page.locator('#new-game')).locator('summary').click()
-  page.locator('#new-game').click()
+  page.evaluate("window.__nativePreview ? __nativePreview.start() : HistoricalBrowserPreview.reset()")
   expect(page.locator('#graduated-score')).to_have_count(1)
   graded=snapshot(id);assert graded!=before
   if gear.get_attribute('aria-pressed')=='true':gear.click()
   leave('Save and return')
-  card(id).locator('[data-resume]').click();ready(id)
+  resume_mission(id);ready(id)
   assert snapshot(id)==graded
   expect(page.locator('#graduated-score')).to_have_count(1)
   expect(page.locator('#victory-mode')).to_have_value('graduated')
@@ -606,13 +622,13 @@ with sync_playwright() as pw:
    page.locator('#redo').click()
    assert snapshot(id)==expected
    leave('Save and return')
-   card(id).locator('[data-resume]').click();ready(id)
+   resume_mission(id);ready(id)
    assert snapshot(id)==expected
    assert page.evaluate('HistoricalBrowserPreview.snapshot().cursor.complete')
    expect(page.locator('#redo')).to_be_disabled()
    print('PASS real-origin terminal restoration, history and IndexedDB:',id,suffix or 'historical',flush=True)
  def verify_live_campaign(id):
-  card(id).get_by_role('link',name='New Mission',exact=True).click();ready(id)
+  launch_mission(id);ready(id)
   gear=page.locator('#mission-settings');gear.click()
   expect(page.locator('#victory-mode')).to_have_value('historical')
   expect(page.locator('#advanced-crt')).not_to_be_checked()
@@ -688,7 +704,7 @@ with sync_playwright() as pw:
    assert terminal['terminal']==headless_report['terminal']
    assert info['timing'].get('boardSave',{}).get('count',0)==0
   if args.evidence_dir:page.screenshot(path=str(args.evidence_dir/f'{id}-live-terminal.png'),full_page=True)
-  leave('Save and return');card(id).locator('[data-resume]').click();ready(id)
+  leave('Save and return');resume_mission(id);ready(id)
   assert snapshot(id)==final
   assert page.evaluate('HistoricalBrowserPreview.snapshot().cursor.complete')
   print('PASS full live browser campaign:',id,terminal['actionCount'],terminal['terminal'],flush=True)
@@ -699,7 +715,7 @@ with sync_playwright() as pw:
  if not args.live_scenario:
   # Isolated fault injection; normal real-origin acceptance below is unchanged.
   from urllib.parse import urljoin
-  target=card('arduous').get_by_role('link',name='New Mission',exact=True)
+  target=card('arduous').locator('a:not([data-resume])')
   mission_url=urljoin(page.url,target.get_attribute('href'))
   probe=context.new_page()
   probe.emulate_media(reduced_motion='reduce')
@@ -754,8 +770,8 @@ with sync_playwright() as pw:
   browser.close()
   raise SystemExit(0)
  for id in missions:
-  expect(card(id).locator('[data-status]')).to_have_text('No local save')
-  card(id).get_by_role('link',name='New Mission',exact=True).click();ready(id);before=snapshot(id)
+  resume_modal();expect(card(id).locator('[data-status]')).to_have_text('No local save')
+  launch_mission(id);ready(id);before=snapshot(id)
   if args.evidence_dir:
    page.screenshot(path=str(args.evidence_dir/f'{id}-desktop.png'),full_page=True)
   verify_shell(id);assert snapshot(id)==before
@@ -782,10 +798,10 @@ with sync_playwright() as pw:
   dialog.get_by_role('button',name='Cancel',exact=True).click()
   expect(dialog).to_be_hidden()
   assert snapshot(id)==before
-  leave('Save and return');expect(card(id).locator('[data-resume]')).to_be_visible()
+  leave('Save and return');resume_modal();expect(card(id).locator('[data-resume]')).to_be_visible()
   # An actual successful new save should not be stored in the legacy quota-limited key.
   assert page.evaluate('(id)=>localStorage.getItem(WargameMissionStorage.key(id))===null',id)
-  card(id).locator('[data-resume]').click();ready(id);assert snapshot(id)==before
+  resume_mission(id);ready(id);assert snapshot(id)==before
   menu();page.once('dialog',lambda d:d.dismiss())
   page.get_by_role('button',name='Resume Mission',exact=True).click()
   expect(page.get_by_role('button',name='Resume Mission',exact=True)).to_be_enabled()
@@ -797,23 +813,23 @@ with sync_playwright() as pw:
    verify_moscow_stacking_and_interrupt()
    verify_moscow_pending()
   else:verify_historical_mandatory_orders(id)
-  leave('Discard unsaved progress');expect(card(id).locator('[data-resume]')).to_be_visible()
-  card(id).locator('[data-resume]').click();ready(id)
+  leave('Discard unsaved progress');resume_modal();expect(card(id).locator('[data-resume]')).to_be_visible()
+  resume_mission(id);ready(id)
   verify_optional_modes(id)
   if id!='battle-for-moscow':verify_historical_terminal(id)
   leave('Discard unsaved progress')
   print('PASS real-origin save, selector, resume and preservation:',id,flush=True)
  if args.terminal_save:
   path=args.terminal_save.resolve();expected=json.loads(path.read_text());assert expected['state']['over']
-  card('battle-for-moscow').locator('[data-resume]').click();ready('battle-for-moscow')
+  resume_mission('battle-for-moscow');ready('battle-for-moscow')
   page.locator('#load-game').set_input_files(str(path));expect(page.locator('#load-game')).to_have_value('');expect(page.locator('#phase-status')).to_contain_text('Game finished')
   assert snapshot('battle-for-moscow')==expected
-  leave('Save and return');expect(card('battle-for-moscow').locator('[data-resume]')).to_be_visible()
-  card('battle-for-moscow').locator('[data-resume]').click();ready('battle-for-moscow');assert snapshot('battle-for-moscow')==expected
+  leave('Save and return');resume_modal();expect(card('battle-for-moscow').locator('[data-resume]')).to_be_visible()
+  resume_mission('battle-for-moscow');ready('battle-for-moscow');assert snapshot('battle-for-moscow')==expected
   leave('Discard unsaved progress');print('PASS actual real-origin Moscow terminal mission and exact restoration',flush=True)
- card('battle-for-moscow').locator('[data-resume]').click();ready('battle-for-moscow');menu();page.once('dialog',lambda d:d.accept());page.get_by_role('button',name='Abandon Mission',exact=True).click();selector()
- expect(card('battle-for-moscow').locator('[data-status]')).to_have_text('No local save')
- for id in missions[1:]:expect(card(id).locator('[data-resume]')).to_be_visible()
+ resume_mission('battle-for-moscow');ready('battle-for-moscow');menu();page.once('dialog',lambda d:d.accept());page.get_by_role('button',name='Abandon Mission',exact=True).click();selector()
+ resume_modal();expect(card('battle-for-moscow').locator('[data-status]')).to_have_text('No local save')
+ for id in missions[1:]:resume_modal();expect(card(id).locator('[data-resume]')).to_be_visible()
  assert not errors,errors
  print('PASS confirmed abandonment is mission-scoped; four other real-origin saves preserved')
  browser.close()

@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 562 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
+Revision 563 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
 
 ## Accepted scope
 
@@ -16,6 +16,15 @@ Five independent browser games: Battle for Moscow, The Arduous Beginning, Target
 The author will examine UX through actual play. No speculative UX changes, automated UX redesign or new feature development is authorized. The explicitly approved UAT remediation below is active; the rationalization backlog remains deferred. Do not initiate changes until concrete playtesting feedback or an explicit new request is supplied.
 
 When a defect or improvement is reported, record the affected game, phase, device/input method if relevant, observed behavior and desired behavior. Prioritize gameplay correctness and lost or corrupted progress over inconvenience and cosmetic issues. Reproduce with existing tools, preserve accepted rules and artwork, make the narrowest appropriate shared-engine change, and verify affected behavior. Do not require the author to supply all diagnostic details before investigating. Record decisions in this plan only as needed.
+
+## Approved mission launch and map controls — 2026-12-14
+
+- DONE — author UAT: PR86 native counter outline override looks correct on deployed site.
+- P1: shared five-step modal wizard (Mission, Players, Rules, Deployment, Review). New Mission from landing; saved mission chooser bypasses configuration; mechanics lab separate. Keep choices in draft until confirmation; cancel must not change saves. Use scenario-supported options only. Historical reference, constrained custom, Moscow manual German placement and optional Soviet reserve redeployment must be distinguished. Audit Oberlabs full free-form parity before claiming it; do not invent legal placements.
+- P1: integrate launch configuration with native and historical controllers before initial engine initialization; preserve saved mission restore, direct links and existing source validation. In-game New Mission uses the same workflow; confirm abandonment of unsaved progress.
+- P1: Fit must contain entire map in both dimensions; zoom out four steps of 25% reduction (resolve additive vs multiplicative semantics; zero scale prohibited). Preserve map edge reachability and touch navigation.
+- P1: deployment click/drag qualification and scenario-specific setup rule audit; remaining movement/combat/hover qualification.
+- P2/P3 remain deferred.
 
 ## Active UAT remediation — 2026-12-14 (author-approved)
 
