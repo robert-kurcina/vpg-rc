@@ -66,7 +66,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
  function pauseAutomatic(){aiPaused=true;aiStop=true;if(aiTimer!==null){clearTimeout(aiTimer);aiTimer=null;}}
  function computerOwns(side){return aiAssignment==='both'||aiAssignment===side;}
  function autoEligible(){return !!session&&!aiPaused&&!aiRunning&&!current().over&&current().pendingRoll===null&&phase()?.kind!=='setup'&&phase()?.kind!=='redeployment'&&computerOwns(current().side);}
- function syncHistory(){redoHistory?.observe(session);if($('undo'))$('undo').disabled=aiRunning||!S.canUndo(session);if($('redo'))$('redo').disabled=aiRunning||!redoHistory?.available(session);}
+ function syncHistory(){redoHistory?.observe(session);const undoDisabled=aiRunning||!S.canUndo(session),redoDisabled=aiRunning||!redoHistory?.available(session);for(const id of ['undo','deployment-undo'])if($(id))$(id).disabled=undoDisabled;for(const id of ['redo','deployment-redo'])if($(id))$(id).disabled=redoDisabled;}
  function syncAutomatic(){syncHistory();syncPhaseBar();if(!$('native-ai-assignment'))return;
   $('native-ai-assignment').disabled=aiRunning;$('native-ai-resume').disabled=!aiRunning&&(aiAssignment==='manual'||!!current()?.over);
   $('native-ai-resume').textContent=aiRunning?'Stop AI':aiPaused?'Resume automatic play':'Pause automatic play';
@@ -310,6 +310,12 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
   return b;
  }
  function deploymentPool(slot,units){
+  const history=document.createElement('div');history.className='actions deployment-history';
+  history.setAttribute('role','group');history.setAttribute('aria-label','Deployment history');
+  for(const [id,label,handler] of [['deployment-undo','Undo',undo],['deployment-redo','Redo',redo]]){
+   const b=document.createElement('button');b.type='button';b.id=id;b.textContent=label;b.onclick=handler;history.append(b);
+  }
+  slot.append(history);
   for(const [title,group] of [['To deploy',units.filter(u=>!u.position)],['On map',units.filter(u=>u.position)]]){
    if(!group.length)continue;
    const section=document.createElement('div');section.className='deployment-pool-group';
@@ -721,7 +727,8 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
   if(e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
   cleanSelection();show('Selection cleared.');render();e.preventDefault();
  });
- $('undo').addEventListener('click',()=>{if(aiRunning)return show('Wait for the current AI side to finish.',true);pauseAutomatic();const out=S.undo(session);if(!out.ok)return show('Nothing to Undo.',true);redoHistory?.recordUndo(session,out.session);session=out.session;cleanSelection();show('Previous committed action restored.');render();});
+ function undo(){if(aiRunning)return show('Wait for the current AI side to finish.',true);pauseAutomatic();const out=S.undo(session);if(!out.ok)return show('Nothing to Undo.',true);redoHistory?.recordUndo(session,out.session);session=out.session;cleanSelection();show('Previous committed action restored.');render();}
+ $('undo').addEventListener('click',undo);
  function redo(){if(aiRunning)return;const next=redoHistory?.take(session);if(!next)return;pauseAutomatic();session=next;cleanSelection();show('Next committed action restored.');render();}
  if(document.documentElement.dataset.missionId)globalThis.WargameMissionStorage?.mountToolbar({undo:$('undo'),redo,settings:()=>selectPanel?.('settings')});
  $('finish-phase').addEventListener('click',()=>change({type:phase()?.kind==='setup'?'finish-setup':phase()?.kind==='redeployment'?'finish-redeployment':'finish-phase'}));

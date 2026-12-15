@@ -791,8 +791,19 @@ with sync_playwright() as pw:
  page.evaluate("p=>__nativePreview.perform({type:'setup-place',unitId:p.id,x:p.x,y:p.y})",candidate)
  expect(button).to_contain_text('Hex')
  expect(button.locator('svg .official-counter')).to_be_visible()
+ placed=snapshot('battle-for-moscow')
+ undo=page.locator('#deployment-undo');redo=page.locator('#deployment-redo')
+ expect(undo).to_be_enabled();expect(redo).to_be_disabled()
+ undo.click()
+ expect(button).to_contain_text('Unplaced')
+ assert snapshot('battle-for-moscow')==before
+ expect(undo).to_be_disabled();expect(redo).to_be_enabled()
+ redo.click()
+ expect(button).to_contain_text('Hex')
+ assert snapshot('battle-for-moscow')==placed
+ expect(undo).to_be_enabled();expect(redo).to_be_disabled()
  leave('Discard unsaved progress')
- print('PASS native manual deployment official counter tray and placement status',flush=True)
+ print('PASS native manual deployment official counter tray, undo and redo',flush=True)
  for id in missions:
   resume_modal();expect(card(id).locator('[data-status]')).to_have_text('No local save')
   launch_mission(id);ready(id);before=snapshot(id)

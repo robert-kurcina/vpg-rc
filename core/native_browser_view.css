@@ -46,3 +46,5 @@ aside[data-active-tab="settings"]>#message{display:none!important}
 .unit-selection button.deployment-counter.active{background:#25445d;color:#fff;border-color:#25445d}
 .unit-selection button.deployment-counter:hover:not(.active){background:#d7e5ec}
 .unit-selection button.deployment-counter:focus-visible{outline:2px solid #25669a;outline-offset:1px}
+
+.deployment-history{width:100%;margin:0 0 4px}.unit-selection .deployment-history button{min-height:36px;font-size:13px}
