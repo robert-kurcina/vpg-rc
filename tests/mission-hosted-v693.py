@@ -26,7 +26,7 @@ with sync_playwright() as pw:
   if not page.locator('#resume-wizard').is_visible():page.locator('#launch-resume').click()
  def resume_mission(id):
   resume_modal();card(id).locator('[data-resume]').click()
- def launch_mission(id):
+ def launch_mission(id,deployment='historical'):
   if page.locator('#resume-wizard').is_visible():page.locator('#resume-close').click()
   page.locator('#launch-new').click()
   expect(page.locator('#wizard-steps [aria-current="step"]')).to_contain_text('Mission')
@@ -36,6 +36,7 @@ with sync_playwright() as pw:
    expect(page.locator('#wizard-steps [aria-current="step"]')).to_contain_text(step)
   page.locator('#wizard-back').click()
   expect(page.locator('#wizard-fields select[name="deployment"]')).to_have_value('historical')
+  page.locator('#wizard-fields select[name="deployment"]').select_option(deployment)
   page.locator('#wizard-next').click()
   page.locator('#wizard-next').click()
  def ready(id):
@@ -769,6 +770,29 @@ with sync_playwright() as pw:
   assert not errors,errors
   browser.close()
   raise SystemExit(0)
+ # A real wizard-launched manual Moscow setup must present source counter art.
+ launch_mission('battle-for-moscow','manual');ready('battle-for-moscow')
+ expect(page.locator('.deployment-pool-group').first).to_contain_text('To deploy')
+ tray=page.locator('#unit-selection [data-deployment-unit]')
+ assert tray.count()>0
+ assert tray.count()==page.locator('#unit-selection .official-counter').count()
+ candidate=page.evaluate("""()=>{const s=__nativePreview.getSession();for(const u of s.state.units){
+  if(u.position)continue;const moves=WargameSession.legal(s,{type:'setup-place',unitId:u.id});
+  if(moves.length)return {id:u.id,x:moves[0].x,y:moves[0].y};
+ }return null;}""")
+ assert candidate,'No manual deployment fixture'
+ button=page.locator('[data-deployment-unit="'+candidate['id']+'"]')
+ expect(button).to_contain_text('Unplaced')
+ expect(button.locator('svg .official-counter')).to_be_visible()
+ before=snapshot('battle-for-moscow')
+ button.click()
+ expect(button).to_have_attribute('aria-pressed','true')
+ assert snapshot('battle-for-moscow')==before
+ page.evaluate("p=>__nativePreview.perform({type:'setup-place',unitId:p.id,x:p.x,y:p.y})",candidate)
+ expect(button).to_contain_text('Hex')
+ expect(button.locator('svg .official-counter')).to_be_visible()
+ leave('Discard unsaved progress')
+ print('PASS native manual deployment official counter tray and placement status',flush=True)
  for id in missions:
   resume_modal();expect(card(id).locator('[data-status]')).to_have_text('No local save')
   launch_mission(id);ready(id);before=snapshot(id)
