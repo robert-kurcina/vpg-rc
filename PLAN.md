@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 566 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
+Revision 567 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
 
 ## Accepted scope
 
@@ -22,7 +22,8 @@ When a defect or improvement is reported, record the affected game, phase, devic
 - DONE — author UAT: PR86 native counter outline override looks correct on deployed site.
 - P1: shared five-step modal wizard (Mission, Players, Rules, Deployment, Review). New Mission from landing; saved mission chooser bypasses configuration; mechanics lab separate. Keep choices in draft until confirmation; cancel must not change saves. Use scenario-supported options only. Historical reference, constrained custom, Moscow manual German placement and optional Soviet reserve redeployment must be distinguished. Audit Oberlabs full free-form parity before claiming it; do not invent legal placements.
 - P1: integrate launch configuration with native and historical controllers before initial engine initialization; preserve saved mission restore, direct links and existing source validation. In-game New Mission uses the same workflow; confirm abandonment of unsaved progress.
-- P1: Fit must contain entire map in both dimensions; zoom out four steps of 25% reduction (resolve additive vs multiplicative semantics; zero scale prohibited). Preserve map edge reachability and touch navigation.
+- P1: approved Fit uses both dimensions and defines 100%; additive zoom down to 25% (75%, 50%, 25%). Mouse drag non-draggable map content pans; two-finger touch pans/pinches; one finger reserved for orders, counter drag and terrain inspection. PR91 CI/UAT pending.
+- P1: city ownership overlay defaults off, toggled by turn/phase label and synchronized with settings. City tooltip shows live owner regardless of overlay. Oberlabs reference documents turn-bar click. CI/UAT pending.
 - P1: author UAT — Moscow manual deployment exposed internal IDs instead of unit faces. Replace setup and reserve text buttons with the official map counter SVG, grouped into To deploy and On map, with accessible selection and hex status. Preserve engine legality and keyboard activation. Browser regression checks wizard launch, art, selection without mutation and placement status. CI/visual UAT pending.
 - DONE — author UAT: visual Moscow deployment tray accepted. P1 follow-up: expose shared session Undo/Redo directly above setup and reserve counter trays, synchronize availability with global controls, verify exact snapshot restoration and unplaced/placed status. CI pending.
 - P1: author-approved deployment UX follow-up: rename Required orders to Deployment in setup/reserve phase; show remaining count, unify On map tray and suppress its authored shadows only, center map on selected deployed counter within scroll limits. Extend shared pointer drag to native tray and map setup/redeployment via existing legal commands, cancel illegal/outside/origin releases without state change. Regression covers actual mouse tray placement and map reposition with Undo/Redo; physical touch, centering at scroll limits and visual UAT still pending. No rule change.
