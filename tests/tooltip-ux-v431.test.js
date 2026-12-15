@@ -12,6 +12,11 @@ test(Tooltip.NEXT_HEX_MS>0&&Tooltip.NEXT_HEX_MS<Tooltip.FIRST_HOVER_MS,'next hex
 const cell={id:'0709',terrain:'forest',tileMarkers:[{kind:'city',label:'Minsk'}],tileEdges:{NW:[{kind:'river'},{kind:'rail'}],S:[{kind:'rail'}]}};
 const d=Tooltip.describe(cell,{movement:Profile,combat:Combat});
 test(d.startsWith('0709 · City · Minsk'),'hex and city');
+for(const [owner,label] of [['german','German'],['soviet','Soviet'],[null,'Unclaimed']]){
+ test(Tooltip.describe(cell,{owner}).includes('Ownership: '+label),'city ownership '+label);
+}
+test(!Tooltip.describe(cell).includes('Ownership:'),'no ownership claim without provider');
+test(!Tooltip.describe({id:'0001',terrain:'open'},{owner:'german'}).includes('Ownership:'),'no ownership on non-city terrain');
 test(d.includes('Movement: 2 MP to enter'),'city marker does not override registered forest entry cost');
 test(d.includes('Rail sides: S, NW'),'ordered explicit rail sides');
 test(d.includes('River sides: NW'),'river source side');
