@@ -65,7 +65,7 @@ function syncPhaseBar(){
  const shell=root.WargameResponsiveShell;if(!shell)return;
  if(setupActive){
   const ready=$('setup-ready');
-  shell.setPhase({label:'Pre-game deployment',action:ready&&!ready.disabled?{label:ready.textContent,run:()=>ready.click()}:{label:'Deployment controls',run:()=>shell.openAt('setup-panel')}});
+  shell.setPhase({label:'Pre-game deployment',ownership:displayControl&&!setupOnly?{visible:displayControl.get().cityOwnership,toggle:()=>displayControl.set({cityOwnership:!displayControl.get().cityOwnership})}:null,action:ready&&!ready.disabled?{label:ready.textContent,run:()=>ready.click()}:{label:'Deployment controls',run:()=>shell.openAt('setup-panel')}});
   return;
  }
  if(!human||!view)return;
@@ -90,7 +90,7 @@ function syncPhaseBar(){
    }else action={label:'Required orders',run:()=>shell.openAt('orders-section')};
   }
  }
- shell.setPhase({label,action});
+ shell.setPhase({label,action,ownership:displayControl?{visible:displayControl.get().cityOwnership,toggle:()=>displayControl.set({cityOwnership:!displayControl.get().cityOwnership})}:null});
 }
 function humanActionBlocked(){return aiRunning||(!aiPaused&&human&&!human.hasPendingRoll()&&computerOwns(uiSnapshot().actor));}
 
@@ -1212,13 +1212,13 @@ async function start(){
     onAction:action=>choose(action),onSelect:pickSupport,onCancel:cancelSupportSelection});
   }
   selectPanel=Display.setupTabs($('game-sidebar'));
-  displayControl=Display.mount($('settings-display'),map,{onChange:()=>{terrainTooltip?.hide();refreshDisplay()}});
+  displayControl=Display.mount($('settings-display'),map,{onChange:()=>{terrainTooltip?.hide();refreshDisplay();syncPhaseBar()}});
   mountCRTSettings();
   if(!setupOnly)referenceDialog=root.WargameReferenceDialog.mount(document.querySelector('#game-sidebar > section'),(tab,holder)=>root.WargameReferenceDialog.historical(tab,holder,{phaseConfig,profile,combatPolicy,variant:context?.combatPolicy?.crtVariant==='advanced'?'advanced':'standard'}));
   // Non-playable setup previews must never require/claim a certified movement graph.
   // The approved map and counters still render using the shared visual modules.
   if(!setupOnly)terrainTooltip=root.WargameTerrainTooltips.mount({surface:$('map-scroll'),board:map,settings:displayControl,
-   gameRules:{movement:profile,combat:combatPolicy},edgeBoard:E.MovementReference.build(map,profile).board,unitsAtHex:el=>{const id=el?.closest?.('[data-unit-id]')?.dataset.unitId;return (setupActive?(candidateMode?candidateEditor:deployment)?.snapshot().units:uiSnapshot().state.units)?.[id]?.hex||null}});
+   gameRules:{movement:profile,combat:combatPolicy},cityOwner:cell=>{const state=uiSnapshot()?.state;return state&&cell.city?.name?state.cityControl?.[cell.city.name]||null:undefined;},edgeBoard:E.MovementReference.build(map,profile).board,unitsAtHex:el=>{const id=el?.closest?.('[data-unit-id]')?.dataset.unitId;return (setupActive?(candidateMode?candidateEditor:deployment)?.snapshot().units:uiSnapshot().state.units)?.[id]?.hex||null}});
   root.WargameMissionLoading?.stage('Preparing campaign and legal orders…');
   const launch=root.WargameMissionLaunch?.read(document.documentElement.dataset.missionId||config.scenarioId);
   if(launch&&!setupOnly){crtPreference=launch.crt;victoryPreference=launch.victory;applyPlayers({...launch,germanDifficulty:Number(launch.germanDifficulty),sovietDifficulty:Number(launch.sovietDifficulty)});}

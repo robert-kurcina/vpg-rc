@@ -251,3 +251,5 @@ body[data-layout-mode="mobile"] .mobile-unit-summary{flex:1;min-width:0;display:
 body[data-layout-mode="mobile"] .mobile-unit-summary strong{font-size:14px}
 body[data-layout-mode="mobile"] .mobile-unit-context button{min-height:44px;min-width:68px;margin:0}
 body[data-layout-mode="mobile"][data-mobile-controls-open="true"] .mobile-unit-context{visibility:hidden}
+
+#mission-phase-label{background:transparent;border:0;color:inherit;text-align:left;padding:0;min-width:0;box-shadow:none;cursor:pointer}#mission-phase-label:hover:not(:disabled){text-decoration:underline}#mission-phase-label:disabled{opacity:1;cursor:default}#mission-phase-label:focus-visible{outline:2px solid currentColor;outline-offset:3px}

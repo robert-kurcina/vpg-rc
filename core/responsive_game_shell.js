@@ -57,22 +57,25 @@
   if(contextDetail.textContent!==detail)contextDetail.textContent=detail;
   contextTarget=target;contextRun=typeof run==='function'?run:null;contextOrders.textContent=actionLabel;contextOrders.hidden=!target&&!contextRun;contextBar.hidden=!title;
  }
+ let ownershipToggle=null;
  let phaseBar=null,phaseText=null,phaseAction=null,phaseMessage=null,phaseCallback=null,lastFeedback='',lastError=false;
  function ensurePhaseBar(){
   if(phaseBar)return true;
   const header=document.querySelector('body>header');
   if(!header||!document.documentElement.dataset.missionId)return false;
   phaseBar=document.createElement('div');phaseBar.id='mission-phase-bar';
-  phaseText=document.createElement('div');phaseText.id='mission-phase-label';
+  phaseText=document.createElement('button');phaseText.type='button';phaseText.addEventListener('click',()=>ownershipToggle?.());phaseText.id='mission-phase-label';
   phaseAction=document.createElement('button');phaseAction.type='button';phaseAction.id='mission-phase-action';
   phaseAction.addEventListener('click',()=>phaseCallback?.());
   phaseMessage=document.createElement('div');phaseMessage.id='mission-phase-feedback';phaseMessage.setAttribute('role','status');
   phaseMessage.textContent=lastFeedback;phaseMessage.hidden=!lastFeedback;phaseMessage.dataset.error=String(lastError);
   phaseBar.append(phaseText,phaseAction,phaseMessage);header.append(phaseBar);return true;
  }
- function setPhase({label,action=null}){
+ function setPhase({label,action=null,ownership=null}){
   if(!hasDOM()||!ensurePhaseBar())return;
   if(phaseText.textContent!==label)phaseText.textContent=label;
+  ownershipToggle=ownership?.toggle||null;phaseText.disabled=!ownershipToggle;
+  if(ownershipToggle){phaseText.setAttribute('aria-pressed',String(!!ownership.visible));phaseText.title='Toggle city ownership overlay';phaseText.setAttribute('aria-label',label+' — toggle city ownership overlay');}else{phaseText.removeAttribute('aria-pressed');phaseText.removeAttribute('aria-label');phaseText.removeAttribute('title');}
   phaseCallback=action?.run||null;phaseAction.hidden=!action;
   phaseAction.disabled=!phaseCallback||!!action?.disabled;
   phaseAction.textContent=action?.label||'';

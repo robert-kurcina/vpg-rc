@@ -29,7 +29,7 @@
   for(const sides of Object.values(result))for(const key of Object.keys(sides))sides[key].sort((a,b)=>SIDES.indexOf(a)-SIDES.indexOf(b));
   return result;
  }
- function describe(cell,{movement={},combat={},sourceSides=null}={}){
+ function describe(cell,{movement={},combat={},sourceSides=null,owner}={}){
   if(!cell?.id)throw Error('Hex must have an ID');
   const terrain=cell.terrain||'unknown',markers=cell.tileMarkers||[];
   const major=markers.find(m=>m.kind==='majorCity'),city=markers.find(m=>m.kind==='city');
@@ -53,6 +53,7 @@
   const terrainValue=major?(shifts['major-city']??(oldConvention?(cityShift.major??cityShift.moscow??shifts[terrain]??0):(shifts[terrain]??0))):
    city?(shifts.city??shifts[terrain]??0):(shifts[terrain]??0);
   const lines=[title,`Movement: ${move}`,`Combat: ${effect(attackingShift(terrainValue))}`];
+  if(location&&owner!==undefined)lines.push('Ownership: '+(owner==='german'?'German':owner==='soviet'?'Soviet':'Unclaimed'));
   if(fortified){
    const fortShift=attackingShift(shifts.fortification??0);
    const onlySoviet=combat.fortificationMode==='soviet-defender-only-v1'||
@@ -103,7 +104,7 @@
   return {left,top,side,arrowX,arrowY};
  }
  function canHover(){return typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches&&!(navigator.maxTouchPoints>0);}
- function mount({surface,board,settings,gameRules={},edgeBoard=null,unitsAtHex=null}={}){
+ function mount({surface,board,settings,gameRules={},edgeBoard=null,unitsAtHex=null,cityOwner=null}={}){
   if(!surface||!Array.isArray(board?.cells)||!settings)throw Error('Tooltip requires source map and Settings');
   const map=new Map(board.cells.map(c=>[c.id,c]));
   const sourceSides=certifiedSides(board,edgeBoard,globalThis.HexTerrainTiles?.neighbor);
@@ -118,7 +119,7 @@
   function cancel(){if(timer!==null){clearTimeout(timer);timer=null;}pendingHex=null;}
   function hide(){cancel();stopFrame();measured=null;priorVisible=!!visibleHex;visibleHex=null;node.hidden=true;pointer.hidden=true;delete node.dataset.hex;}
   function fill(hex){
-   const lines=describe(map.get(hex),{...gameRules,sourceSides}).split('\n');node.replaceChildren();
+   const lines=describe(map.get(hex),{...gameRules,sourceSides,owner:cityOwner?.(map.get(hex))}).split('\n');node.replaceChildren();
    const heading=document.createElement('div');heading.className='wargame-tooltip-heading';heading.textContent=lines.shift();node.append(heading);
    for(const line of lines){const row=document.createElement('div');row.className='wargame-tooltip-line';const cut=line.indexOf(':');
     if(cut>0){const label=document.createElement('strong');label.className='wargame-tooltip-label';label.textContent=line.slice(0,cut+1);row.append(label,document.createTextNode(line.slice(cut+1)));}

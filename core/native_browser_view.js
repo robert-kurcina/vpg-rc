@@ -86,7 +86,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    else if(finish&&!finish.disabled)action={label:finish.textContent,run:()=>finish.click()};
    else action={label:['setup','redeployment'].includes(p?.kind)?'Deployment':'Required orders',run:()=>globalThis.WargameResponsiveShell?.openAt(['setup','redeployment'].includes(p?.kind)?'unit-selection':'options-panel')};
   }
-  globalThis.WargameResponsiveShell?.setPhase({label,action});
+  globalThis.WargameResponsiveShell?.setPhase({label,action,ownership:displayControl?{visible:displayControl.get().cityOwnership,toggle:()=>displayControl.set({cityOwnership:!displayControl.get().cityOwnership})}:null});
  }
  function applyPlayers(players){pauseAutomatic();aiAssignment=players.assignment;for(const [id,value] of [['native-ai-assignment',players.assignment],['ai-strategy',players.german],['ai-strategy-soviet',players.soviet],['ai-difficulty',players.germanDifficulty??0],['ai-difficulty-soviet',players.sovietDifficulty??0]])if($(id)){if(id.startsWith('ai-difficulty'))globalThis.WargameAIDifficulty.restoreSelect($(id),value);else $(id).value=value;}}
  function portableSave(){const raw=S.serialize(session);return globalThis.WargamePlayerSaveConfig?globalThis.WargamePlayerSaveConfig.pack(raw,playerConfig(),playerStrategies):raw;}
@@ -595,9 +595,9 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    mapBase=profileOptions;
    if(!Display)throw Error('Shared display settings unavailable');
    selectPanel=Display.setupTabs($('game-sidebar'));
-   displayControl=Display.mount($('settings-display'),board,{onChange:()=>{terrainTooltip?.hide();if(session)mapDraw()}});
+   displayControl=Display.mount($('settings-display'),board,{onChange:()=>{terrainTooltip?.hide();if(session){mapDraw();syncPhaseBar();}}});
    terrainTooltip=globalThis.WargameTerrainTooltips.mount({surface:$('map-scroll'),board,settings:displayControl,
-    gameRules:{movement:g.rules.movement,combat:g.rules.combat},unitsAtHex:el=>{
+    gameRules:{movement:g.rules.movement,combat:g.rules.combat},cityOwner:cell=>{if(!session||!cell.sourceRef)return undefined;const {x,y}=cell.sourceRef;return current().control[hexKey(x,y)]||null;},unitsAtHex:el=>{
      const id=el?.closest?.('[data-native-unit]')?.getAttribute('data-native-unit');
      const u=id?current()?.units.find(x=>x.id===id):null;return u?.position?labelLoc(u.position):null;}});
    Counters.mountActionHover({
