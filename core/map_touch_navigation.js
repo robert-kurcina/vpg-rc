@@ -53,6 +53,39 @@
    else if(e.key==='-'){e.preventDefault();setZoom(zoom-STEP);}
    else if(e.key==='0'){e.preventDefault();fitAll();}
   });
+  // The counter controller is mounted before navigation, so its owns()
+  // result distinguishes a draggable piece from any other map element.
+  let mousePan=null,mouseClickSuppressed=false;
+  function mouseDown(e){
+   if(e.pointerType!=='mouse'||e.button!==0||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return;
+   mouseClickSuppressed=false;
+   if(counterDrag?.owns()||e.target.closest('button,a,input,select,textarea')||!stage.contains(e.target))return;
+   mousePan={id:e.pointerId,x:e.clientX,y:e.clientY,left:scroll.scrollLeft,top:scroll.scrollTop,dragging:false};
+  }
+  function mouseMove(e){
+   const p=mousePan;if(!p||e.pointerId!==p.id)return;
+   if(!(e.buttons&1)){endMouse(e);return;}
+   if(!p.dragging){
+    if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<9)return;
+    p.dragging=true;scroll.dataset.mapPanning='true';
+    try{scroll.setPointerCapture(e.pointerId);}catch(_){}
+   }
+   scroll.scrollLeft=p.left-(e.clientX-p.x);scroll.scrollTop=p.top-(e.clientY-p.y);
+   if(e.cancelable)e.preventDefault();
+  }
+  function endMouse(e){
+   const p=mousePan;if(!p||e&&e.pointerId!==p.id)return;
+   mousePan=null;delete scroll.dataset.mapPanning;
+   if(p.dragging)mouseClickSuppressed=true;
+   if(scroll.hasPointerCapture?.(p.id))scroll.releasePointerCapture(p.id);
+  }
+  function mouseClick(e){if(mouseClickSuppressed&&e.detail!==0){mouseClickSuppressed=false;e.preventDefault();e.stopImmediatePropagation();}}
+  const mouseBlur=()=>endMouse();
+  scroll.addEventListener('pointerdown',mouseDown);
+  document.addEventListener('pointermove',mouseMove,{passive:false});
+  document.addEventListener('pointerup',endMouse);document.addEventListener('pointercancel',endMouse);
+  scroll.addEventListener('lostpointercapture',endMouse);scroll.addEventListener('click',mouseClick,true);
+  window.addEventListener('blur',mouseBlur);
   // Touch UX: two fingers pan; one finger is reserved for counter selection.
   // Use the midpoint so two pointers move as one and never touch gameplay state.
   const HELP_KEY='wargame-two-finger-map-help-v1';
@@ -65,7 +98,7 @@
   reminder.className='touch-map-reminder';
   reminder.setAttribute('role','status');
   reminder.setAttribute('aria-live','polite');
-  reminder.textContent='Drag a counter to move; drag empty map to pan. Pinch to zoom.';
+  reminder.textContent='Drag a counter to move; use two fingers to pan or pinch to zoom.';
   reminder.hidden=true;
   scroll.parentElement.insertBefore(reminder,scroll);
   function remind(){
@@ -103,7 +136,7 @@
     if(e.cancelable)e.preventDefault();
     const next=midpoint(e.touches);
     if(pan){scroll.scrollLeft-=next.x-pan.x;scroll.scrollTop-=next.y-pan.y;}
-    if(mobile()&&pinchStart){const nextZoom=clamp(pinchStart.zoom*distance(e.touches)/pinchStart.distance);if(nextZoom!==zoom)setZoom(nextZoom);}
+    if(pinchStart){const nextZoom=clamp(pinchStart.zoom*distance(e.touches)/pinchStart.distance);if(nextZoom!==zoom)setZoom(nextZoom);}
     pan=next;
     suppressClicksUntil=Date.now()+650;
    }else if(e.touches.length===1){
@@ -119,7 +152,7 @@
     if(singleTouchStart&&(singleTouchStart.dragging||Math.hypot(e.touches[0].clientX-singleTouchStart.x,
       e.touches[0].clientY-singleTouchStart.y)>9)){
      gestureConsumed=true;suppressClicksUntil=Date.now()+650;
-     if(mobile()){if(e.cancelable)e.preventDefault();const t=e.touches[0];scroll.scrollLeft-=t.clientX-singleTouchStart.x;scroll.scrollTop-=t.clientY-singleTouchStart.y;singleTouchStart={x:t.clientX,y:t.clientY,dragging:true};}
+     if(e.cancelable)e.preventDefault();singleTouchStart.dragging=true;
     }
    }else{
     pan=null;singleTouchStart=null;
@@ -166,7 +199,7 @@
   if(globalThis.WargameResponsiveShell?.getMode?.()==='mobile' && scroll.scrollWidth>scroll.clientWidth){
    scroll.scrollLeft=Math.round((scroll.scrollWidth-scroll.clientWidth)/2);
   }
-  return Object.freeze({getZoom:()=>zoom,setZoom,fit:fitAll,refresh:()=>size(),destroy:()=>{if(destroyed)return;destroyed=true;observer?.disconnect();if(resizeFrame!==null)cancelAnimationFrame(resizeFrame);if(typeof window!=='undefined')window.removeEventListener('resize',scheduleResize);scroll.removeEventListener('touchstart',onTouchStart);scroll.removeEventListener('touchmove',onTouchMove);scroll.removeEventListener('touchend',onTouchEnd);scroll.removeEventListener('touchcancel',onTouchEnd);scroll.removeEventListener('click',onClickCapture,true);reminder.remove();if(reminderTimeout!==null)clearTimeout(reminderTimeout)}});
+  return Object.freeze({getZoom:()=>zoom,setZoom,fit:fitAll,refresh:()=>size(),destroy:()=>{if(destroyed)return;destroyed=true;observer?.disconnect();if(resizeFrame!==null)cancelAnimationFrame(resizeFrame);if(typeof window!=='undefined')window.removeEventListener('resize',scheduleResize);scroll.removeEventListener('touchstart',onTouchStart);scroll.removeEventListener('touchmove',onTouchMove);scroll.removeEventListener('touchend',onTouchEnd);scroll.removeEventListener('touchcancel',onTouchEnd);scroll.removeEventListener('click',onClickCapture,true);endMouse();scroll.removeEventListener('pointerdown',mouseDown);document.removeEventListener('pointermove',mouseMove);document.removeEventListener('pointerup',endMouse);document.removeEventListener('pointercancel',endMouse);scroll.removeEventListener('lostpointercapture',endMouse);scroll.removeEventListener('click',mouseClick,true);window.removeEventListener('blur',mouseBlur);reminder.remove();if(reminderTimeout!==null)clearTimeout(reminderTimeout)}});
  }
  return Object.freeze({MIN,MAX,STEP,clamp,mount});
 });
