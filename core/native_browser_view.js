@@ -627,7 +627,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    const dragInfo=(node,pool=false)=>{
     const element=node.closest(pool?'[data-deployment-unit]':'[data-native-unit]'),id=pool?element?.dataset.deploymentUnit:element?.dataset.nativeUnit,u=findUnit(id),type=dragAction();
     if(!element||!u||!type||(!pool&&!u.position)||humanBlocked()||current().over||!selectable(u)||pool&&type==='move')return null;
-    if(!S.legal(session,{type,unitId:id}).length)return null;
+    if(type!=='move'&&!S.legal(session,{type,unitId:id}).length)return null;
     return {element,id,origin:u.position?{...u.position}:null,session,type};
    };
    const dragValid=p=>p.session===session&&dragAction()===p.type&&!humanBlocked()&&!current().over;
