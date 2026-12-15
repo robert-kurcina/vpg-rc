@@ -48,3 +48,13 @@ aside[data-active-tab="settings"]>#message{display:none!important}
 .unit-selection button.deployment-counter:focus-visible{outline:2px solid #25669a;outline-offset:1px}
 
 .deployment-history{width:100%;margin:0 0 4px}.unit-selection .deployment-history button{min-height:36px;font-size:13px}
+
+/* The deployed counter tray is one compartment; remove only authored shadow
+   elements in this presentation, never from battlefield source artwork. */
+.deployment-on-map .deployment-pool-grid{background:#f3f6f7;border:1px solid #c5d0d5;border-radius:6px;padding:5px}
+.unit-selection .deployment-on-map button.deployment-counter{border:0;background:transparent;color:#203640;box-shadow:none;border-radius:3px}
+.unit-selection .deployment-on-map button.deployment-counter.active{background:transparent;color:#203640}
+.unit-selection .deployment-on-map button.deployment-counter:hover{background:transparent}
+.deployment-on-map .official-counter,.deployment-on-map .official-counter *{filter:none!important;box-shadow:none!important}
+.deployment-on-map .official-counter [style*="fill:#808080"][style*="stroke-opacity:0.25"],.deployment-on-map .official-counter rect[style*="stroke-width:5;"][style*="stroke-opacity:0.25"]{display:none!important}
+.deployment-counter{touch-action:none}
