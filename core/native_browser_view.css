@@ -35,3 +35,14 @@ aside[data-active-tab="settings"]>#message{display:none!important}
 
 
 .crt-reference-scroll{overflow-x:auto;max-width:100%}.crt-reference-table{border-collapse:collapse;white-space:nowrap;font:11px ui-monospace,monospace}.crt-reference-table th,.crt-reference-table td{border:1px solid #afbfc8;padding:4px 6px;text-align:center}
+
+/* Deployment is a visual counter tray, not a list of internal unit IDs. */
+.deployment-pool-group{width:100%;min-width:0}
+.deployment-pool-group h3{font-size:12px;margin:8px 0 5px}
+.deployment-pool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px}
+.unit-selection button.deployment-counter{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:76px;padding:3px;background:#f3f6f7;color:#203640}
+.deployment-counter svg{width:100%;max-width:64px;height:auto;display:block;pointer-events:none}
+.deployment-counter span{font-size:10px;white-space:nowrap}
+.unit-selection button.deployment-counter.active{background:#25445d;color:#fff;border-color:#25445d}
+.unit-selection button.deployment-counter:hover:not(.active){background:#d7e5ec}
+.unit-selection button.deployment-counter:focus-visible{outline:2px solid #25669a;outline-offset:1px}
