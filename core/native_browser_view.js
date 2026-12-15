@@ -293,6 +293,32 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
  function menuSelect(id,label,options){const wrap=document.createElement('label');wrap.textContent=label;
   const el=document.createElement('select');el.id=id;
   options.forEach(([value,text])=>{const opt=document.createElement('option');opt.value=value;opt.textContent=text;el.append(opt);});wrap.append(el);return wrap;}
+ // Deployment uses the same source counter face as the map. Native HTML
+ // buttons retain keyboard activation and expose placement state accessibly.
+ function deploymentCounter(u){
+  const b=document.createElement('button'),selected=selection.includes(u.id);
+  b.type='button';b.className='deployment-counter';b.dataset.deploymentUnit=u.id;
+  const where=u.position?'Hex '+labelLoc(u.position):'Unplaced';
+  const face=Counters.model(u,displayColor(E.unitSide(u)));
+  const ratings=[face.vars.offense,face.vars.defense,...(face.kind==='army-3'?[face.vars.movement]:[])].filter(v=>v!==undefined&&v!=='').join('–');
+  b.setAttribute('aria-label',[face.nato||face.kind,ratings,where,u.id].filter(Boolean).join(' · '));
+  b.setAttribute('aria-pressed',String(selected));b.classList.toggle('active',selected);
+  b.title=b.getAttribute('aria-label');
+  b.innerHTML='<svg viewBox="-3 -3 58 58" aria-hidden="true" focusable="false">'+Counters.piece(u,0,0,displayColor(E.unitSide(u)),{width:50,height:50,selected})+'</svg>';
+  const label=document.createElement('span');label.textContent=where;b.append(label);
+  b.onclick=()=>{unitSelect(u.id);$('unit-selection').querySelector('[data-deployment-unit="'+CSS.escape(u.id)+'"]')?.focus({preventScroll:true});};
+  return b;
+ }
+ function deploymentPool(slot,units){
+  for(const [title,group] of [['To deploy',units.filter(u=>!u.position)],['On map',units.filter(u=>u.position)]]){
+   if(!group.length)continue;
+   const section=document.createElement('div');section.className='deployment-pool-group';
+   const heading=document.createElement('h3');heading.textContent=title+' ('+group.length+')';
+   const grid=document.createElement('div');grid.className='deployment-pool-grid';
+   for(const u of group)grid.append(deploymentCounter(u));
+   section.append(heading,grid);slot.append(section);
+  }
+ }
  function uiOrders(){
   const p=phase(),s=current(),options=$('options-panel');options.replaceChildren();
   const slot=$('unit-selection');slot.replaceChildren();
@@ -318,16 +344,10 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
      }
     }
    }
-   for(const id of policy.unitIds){const u=findUnit(id),b=document.createElement('button');
-    b.textContent=`${u.id} ${labelLoc(u.position)}`;b.classList.toggle('active',selection.includes(id));
-    b.onclick=()=>unitSelect(id);slot.append(b);
-   }
+   deploymentPool(slot,policy.unitIds.map(findUnit).filter(Boolean));
   }
   if(p.kind==='setup'){
-   for(const u of s.units.filter(u=>E.unitSide(u)===s.side)){
-    const b=document.createElement('button');b.textContent=`${u.id}${u.position?' '+labelLoc(u.position):' (unplaced)'}`;
-    b.classList.toggle('active',selection.includes(u.id));b.onclick=()=>unitSelect(u.id);slot.append(b);
-   }
+   deploymentPool(slot,s.units.filter(u=>E.unitSide(u)===s.side&&u.strength!=='dead'));
   }
   if(p.kind==='move'&&g.rules.specialRules.some(x=>x.module==='stacked-battle-v1')){
    for(const u of s.units.filter(u=>u.position&&selectable(u)&&E.unitsAt(s,u.position.x,u.position.y).length>1)){const b=document.createElement('button');b.textContent=`Select ${u.id} · ${labelLoc(u.position)}`;b.onclick=()=>unitSelect(u.id);slot.append(b);}
