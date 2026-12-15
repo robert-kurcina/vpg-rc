@@ -788,7 +788,12 @@ with sync_playwright() as pw:
  button.click()
  expect(button).to_have_attribute('aria-pressed','true')
  assert snapshot('battle-for-moscow')==before
- page.evaluate("p=>__nativePreview.perform({type:'setup-place',unitId:p.id,x:p.x,y:p.y})",candidate)
+ dest=page.locator('.native-board-hit[tabindex="0"]').first
+ button.scroll_into_view_if_needed();dest.scroll_into_view_if_needed()
+ a=button.locator('svg').bounding_box();b=dest.bounding_box()
+ assert a and b
+ page.mouse.move(a['x']+a['width']/2,a['y']+a['height']/2);page.mouse.down()
+ page.mouse.move(b['x']+b['width']/2,b['y']+b['height']/2,steps=10);page.mouse.up()
  expect(button).to_contain_text('Hex')
  expect(button.locator('svg .official-counter')).to_be_visible()
  placed=snapshot('battle-for-moscow')
@@ -802,8 +807,24 @@ with sync_playwright() as pw:
  expect(button).to_contain_text('Hex')
  assert snapshot('battle-for-moscow')==placed
  expect(undo).to_be_enabled();expect(redo).to_be_disabled()
+ button.click()
+ assert snapshot('battle-for-moscow')==placed
+ expect(button).to_have_attribute('aria-pressed','true')
+ assert button.evaluate("""el=>{const g=el.closest('.deployment-on-map');const shadow=el.querySelector('rect[style*="stroke-width:5;"][style*="stroke-opacity:0.25"]');return !!g&&getComputedStyle(el).borderTopWidth==='0px'&&!!shadow&&getComputedStyle(shadow).display==='none';}""")
+ source=page.locator('[data-native-unit="'+candidate['id']+'"] .counter-hit-area')
+ # Pick an empty legal destination distinct from the current counter.
+ # Find a visible legal hit not covered by the selected counter.
+ target_index=page.evaluate("""id=>{const src=document.querySelector('[data-native-unit="'+id+'"] .counter-hit-area').getBoundingClientRect();return [...document.querySelectorAll('.native-board-hit[tabindex="0"]')].findIndex(n=>{const r=n.getBoundingClientRect();return Math.hypot(r.x+r.width/2-src.x-src.width/2,r.y+r.height/2-src.y-src.height/2)>src.width;});}""",candidate['id'])
+ assert target_index>=0
+ dest=page.locator('.native-board-hit[tabindex="0"]').nth(target_index)
+ source.scroll_into_view_if_needed();dest.scroll_into_view_if_needed()
+ a=source.bounding_box();b=dest.bounding_box()
+ page.mouse.move(a['x']+a['width']/2,a['y']+a['height']/2);page.mouse.down()
+ page.mouse.move(b['x']+b['width']/2,b['y']+b['height']/2,steps=10);page.mouse.up()
+ assert snapshot('battle-for-moscow')!=placed
+ undo.click();assert snapshot('battle-for-moscow')==placed
  leave('Discard unsaved progress')
- print('PASS native manual deployment official counter tray, undo and redo',flush=True)
+ print('PASS native manual deployment official tray, drag placement, reposition, undo and redo',flush=True)
  for id in missions:
   resume_modal();expect(card(id).locator('[data-status]')).to_have_text('No local save')
   launch_mission(id);ready(id);before=snapshot(id)

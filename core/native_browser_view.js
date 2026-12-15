@@ -84,7 +84,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    else if(humanBlocked())action={label:'Pause AI',run:()=>$('native-ai-resume').click()};
    else if(p?.kind==='combat'&&state.declarationLocked)action={label:'Combat decision',run:()=>globalThis.WargameResponsiveShell?.openAt('battle-panel')};
    else if(finish&&!finish.disabled)action={label:finish.textContent,run:()=>finish.click()};
-   else action={label:'Required orders',run:()=>globalThis.WargameResponsiveShell?.openAt(['setup','redeployment'].includes(p?.kind)?'unit-selection':'options-panel')};
+   else action={label:['setup','redeployment'].includes(p?.kind)?'Deployment':'Required orders',run:()=>globalThis.WargameResponsiveShell?.openAt(['setup','redeployment'].includes(p?.kind)?'unit-selection':'options-panel')};
   }
   globalThis.WargameResponsiveShell?.setPhase({label,action});
  }
@@ -295,6 +295,13 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
   options.forEach(([value,text])=>{const opt=document.createElement('option');opt.value=value;opt.textContent=text;el.append(opt);});wrap.append(el);return wrap;}
  // Deployment uses the same source counter face as the map. Native HTML
  // buttons retain keyboard activation and expose placement state accessibly.
+ function centerDeploymentCounter(id){
+  const scroll=$('map-scroll'),node=$('map').querySelector('[data-native-unit="'+CSS.escape(id)+'"]');
+  if(!node)return;
+  const r=node.getBoundingClientRect(),v=scroll.getBoundingClientRect();
+  scroll.scrollLeft+=r.left+r.width/2-v.left-scroll.clientLeft-scroll.clientWidth/2;
+  scroll.scrollTop+=r.top+r.height/2-v.top-scroll.clientTop-scroll.clientHeight/2;
+ }
  function deploymentCounter(u){
   const b=document.createElement('button'),selected=selection.includes(u.id);
   b.type='button';b.className='deployment-counter';b.dataset.deploymentUnit=u.id;
@@ -306,7 +313,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
   b.title=b.getAttribute('aria-label');
   b.innerHTML='<svg viewBox="-3 -3 58 58" aria-hidden="true" focusable="false">'+Counters.piece(u,0,0,displayColor(E.unitSide(u)),{width:50,height:50,selected})+'</svg>';
   const label=document.createElement('span');label.textContent=where;b.append(label);
-  b.onclick=()=>{unitSelect(u.id);$('unit-selection').querySelector('[data-deployment-unit="'+CSS.escape(u.id)+'"]')?.focus({preventScroll:true});};
+  b.onclick=()=>{unitSelect(u.id);if(u.position)centerDeploymentCounter(u.id);$('unit-selection').querySelector('[data-deployment-unit="'+CSS.escape(u.id)+'"]')?.focus({preventScroll:true});};
   return b;
  }
  function deploymentPool(slot,units){
@@ -318,7 +325,7 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
   slot.append(history);
   for(const [title,group] of [['To deploy',units.filter(u=>!u.position)],['On map',units.filter(u=>u.position)]]){
    if(!group.length)continue;
-   const section=document.createElement('div');section.className='deployment-pool-group';
+   const section=document.createElement('div');section.className='deployment-pool-group'+(title==='On map'?' deployment-on-map':'');
    const heading=document.createElement('h3');heading.textContent=title+' ('+group.length+')';
    const grid=document.createElement('div');grid.className='deployment-pool-grid';
    for(const u of group)grid.append(deploymentCounter(u));
@@ -353,7 +360,10 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
    deploymentPool(slot,policy.unitIds.map(findUnit).filter(Boolean));
   }
   if(p.kind==='setup'){
-   deploymentPool(slot,s.units.filter(u=>E.unitSide(u)===s.side&&u.strength!=='dead'));
+   const units=s.units.filter(u=>E.unitSide(u)===s.side&&u.strength!=='dead');
+   const remaining=units.filter(u=>!u.position).length;
+   const help=document.createElement('p');help.textContent=remaining?remaining+' counters remaining. Select or drag a counter to a legal hex.':'All counters placed. Reposition as needed, then confirm setup.';options.append(help);
+   deploymentPool(slot,units);
   }
   if(p.kind==='move'&&g.rules.specialRules.some(x=>x.module==='stacked-battle-v1')){
    for(const u of s.units.filter(u=>u.position&&selectable(u)&&E.unitsAt(s,u.position.x,u.position.y).length>1)){const b=document.createElement('button');b.textContent=`Select ${u.id} · ${labelLoc(u.position)}`;b.onclick=()=>unitSelect(u.id);slot.append(b);}
@@ -613,30 +623,32 @@ function begin({rootDir,profilePath,mapPath,registryPath,projectRoot,aiProfilePa
      return type&&S.legal(session,{type,unitId:id}).length?'available':null;
     }
    });
+   const dragAction=()=>({move:'move',setup:'setup-place',redeployment:'redeploy-reserve'}[phase()?.kind]);
+   const dragInfo=(node,pool=false)=>{
+    const element=node.closest(pool?'[data-deployment-unit]':'[data-native-unit]'),id=pool?element?.dataset.deploymentUnit:element?.dataset.nativeUnit,u=findUnit(id),type=dragAction();
+    if(!element||!u||!type||(!pool&&!u.position)||humanBlocked()||current().over||!selectable(u)||pool&&type==='move')return null;
+    if(type!=='move'&&!S.legal(session,{type,unitId:id}).length)return null;
+    return {element,id,origin:u.position?{...u.position}:null,session,type};
+   };
+   const dragValid=p=>p.session===session&&dragAction()===p.type&&!humanBlocked()&&!current().over;
+   const dragDestination=node=>{
+    if(!$('map-scroll').contains(node))return null;
+    const u=findUnit(node?.closest('[data-native-unit]')?.dataset.nativeUnit);
+    if(u?.position)return u.position;
+    return board.cells.find(h=>h.id===node?.closest('[data-board-cell]')?.dataset.boardCell)?.sourceRef||null;
+   };
+   const dragDrop=(p,to)=>{
+    if(selection[0]!==p.id)return;
+    if(p.origin&&to.x===p.origin.x&&to.y===p.origin.y){if(p.type==='move')cellClick(to.x,to.y,p.id);return;}
+    if(S.legal(session,{type:p.type,unitId:p.id}).some(q=>q.x===to.x&&q.y===to.y))cellClick(to.x,to.y);
+    else show('Not a legal destination. Counter returned to origin.',true);
+   };
+   const dragCancel=()=>{if(selection.length)show('Counter returned to origin.');};
    const drag=Counters.mountMovementDrag({
     host:$('map-scroll'),
-    identify(node){
-     const element=node.closest('[data-native-unit]'),id=element?.dataset.nativeUnit,u=findUnit(id);
-     if(!element||!u?.position||phase()?.kind!=='move'||humanBlocked()||current().over||!selectable(u))return null;
-     return {element,id,origin:{...u.position},session};
-    },
-    valid:p=>p.session===session&&phase()?.kind==='move'&&!humanBlocked()&&!current().over,
-    select:p=>unitSelect(p.id),
-    destination(node){
-     if(!$('map-scroll').contains(node))return null;
-     const u=findUnit(node?.closest('[data-native-unit]')?.dataset.nativeUnit);
-     if(u?.position)return u.position;
-     const cell=board.cells.find(h=>h.id===node?.closest('[data-board-cell]')?.dataset.boardCell);
-     return cell?.sourceRef||null;
-    },
-    drop(p,to){
-     if(selection[0]!==p.id)return;
-     if(to.x===p.origin.x&&to.y===p.origin.y){cellClick(to.x,to.y,p.id);return;}
-     if(S.legal(session,{type:'move',unitId:p.id}).some(q=>q.x===to.x&&q.y===to.y))cellClick(to.x,to.y);
-     else show('Not a legal destination. Counter returned to origin.',true);
-    },
-    cancel:()=>{if(selection.length&&phase()?.kind==='move')show('Counter returned to origin.');}
+    identify:node=>dragInfo(node),valid:dragValid,select:p=>unitSelect(p.id),destination:dragDestination,drop:dragDrop,cancel:dragCancel
    });
+   Counters.mountMovementDrag({host:$('unit-selection'),identify:node=>dragInfo(node,true),valid:dragValid,select:p=>unitSelect(p.id),destination:dragDestination,drop:dragDrop,cancel:dragCancel});
    globalThis.WargameTouchMap.mount({scroll:$('map-scroll'),stage:$('map'),toolbar:$('map-navigation'),minimumWidth:0,counterDrag:drag});
    globalThis.WargameMissionLoading?.stage('Preparing campaign and legal orders…');
    const launch=globalThis.WargameMissionLaunch?.read(document.documentElement.dataset.missionId||'battle-for-moscow');
