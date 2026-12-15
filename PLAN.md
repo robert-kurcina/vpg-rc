@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 565 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
+Revision 566 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
 
 ## Accepted scope
 
@@ -25,6 +25,7 @@ When a defect or improvement is reported, record the affected game, phase, devic
 - P1: Fit must contain entire map in both dimensions; zoom out four steps of 25% reduction (resolve additive vs multiplicative semantics; zero scale prohibited). Preserve map edge reachability and touch navigation.
 - P1: author UAT — Moscow manual deployment exposed internal IDs instead of unit faces. Replace setup and reserve text buttons with the official map counter SVG, grouped into To deploy and On map, with accessible selection and hex status. Preserve engine legality and keyboard activation. Browser regression checks wizard launch, art, selection without mutation and placement status. CI/visual UAT pending.
 - DONE — author UAT: visual Moscow deployment tray accepted. P1 follow-up: expose shared session Undo/Redo directly above setup and reserve counter trays, synchronize availability with global controls, verify exact snapshot restoration and unplaced/placed status. CI pending.
+- P1: author-approved deployment UX follow-up: rename Required orders to Deployment in setup/reserve phase; show remaining count, unify On map tray and suppress its authored shadows only, center map on selected deployed counter within scroll limits. Extend shared pointer drag to native tray and map setup/redeployment via existing legal commands, cancel illegal/outside/origin releases without state change. Regression covers actual mouse tray placement and map reposition with Undo/Redo; physical touch, centering at scroll limits and visual UAT still pending. No rule change.
 - P1: deployment click/drag qualification and scenario-specific setup rule audit; remaining movement/combat/hover qualification.
 - P2/P3 remain deferred.
 
