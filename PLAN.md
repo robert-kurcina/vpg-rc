@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 564 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
+Revision 565 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
 
 ## Accepted scope
 
@@ -24,6 +24,7 @@ When a defect or improvement is reported, record the affected game, phase, devic
 - P1: integrate launch configuration with native and historical controllers before initial engine initialization; preserve saved mission restore, direct links and existing source validation. In-game New Mission uses the same workflow; confirm abandonment of unsaved progress.
 - P1: Fit must contain entire map in both dimensions; zoom out four steps of 25% reduction (resolve additive vs multiplicative semantics; zero scale prohibited). Preserve map edge reachability and touch navigation.
 - P1: author UAT — Moscow manual deployment exposed internal IDs instead of unit faces. Replace setup and reserve text buttons with the official map counter SVG, grouped into To deploy and On map, with accessible selection and hex status. Preserve engine legality and keyboard activation. Browser regression checks wizard launch, art, selection without mutation and placement status. CI/visual UAT pending.
+- DONE — author UAT: visual Moscow deployment tray accepted. P1 follow-up: expose shared session Undo/Redo directly above setup and reserve counter trays, synchronize availability with global controls, verify exact snapshot restoration and unplaced/placed status. CI pending.
 - P1: deployment click/drag qualification and scenario-specific setup rule audit; remaining movement/combat/hover qualification.
 - P2/P3 remain deferred.
 
