@@ -1212,7 +1212,7 @@ async function start(){
     onAction:action=>choose(action),onSelect:pickSupport,onCancel:cancelSupportSelection});
   }
   selectPanel=Display.setupTabs($('game-sidebar'));
-  displayControl=Display.mount($('settings-display'),map,{onChange:()=>{terrainTooltip?.hide();refreshDisplay()}});
+  displayControl=Display.mount($('settings-display'),map,{onChange:()=>{terrainTooltip?.hide();refreshDisplay();syncPhaseBar()}});
   mountCRTSettings();
   if(!setupOnly)referenceDialog=root.WargameReferenceDialog.mount(document.querySelector('#game-sidebar > section'),(tab,holder)=>root.WargameReferenceDialog.historical(tab,holder,{phaseConfig,profile,combatPolicy,variant:context?.combatPolicy?.crtVariant==='advanced'?'advanced':'standard'}));
   // Non-playable setup previews must never require/claim a certified movement graph.
