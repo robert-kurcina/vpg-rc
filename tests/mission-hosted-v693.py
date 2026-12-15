@@ -117,23 +117,23 @@ with sync_playwright() as pw:
   before=snapshot(id)
   page.evaluate("WargameResponsiveShell.setPreference('mobile')")
   stage=page.locator('#map-scroll > #map, #map-scroll > #map-viewport')
-  screen=page.locator('[data-map-zoom="screen"]')
-  width=page.locator('[data-map-zoom="fit"]')
+  fit=page.locator('[data-map-zoom="fit"]')
   for w,h in [(320,640),(375,667),(390,844),(430,932),(844,390),(820,1180)]:
    page.set_viewport_size({'width':w,'height':h})
-   expect(screen).to_be_visible()
+   expect(fit).to_be_visible()
    for control in ['#mission-menu-toggle','#mission-settings','#mission-sidebar-toggle','[data-map-zoom="in"]','[data-map-zoom="out"]']:
     expect(page.locator(control)).to_be_visible()
    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(id,w,h)
    assert page.evaluate("""()=>{const r=document.querySelector('#map-scroll').getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom<=innerHeight+2}"""),(id,w,h)
-   width.click()
-   page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport');return Math.abs(m.getBoundingClientRect().width-s.clientWidth)<=2}""")
-   screen.click()
-   expect(screen).to_have_attribute('aria-pressed','true')
+   fit.click()
+   expect(fit).to_have_attribute('aria-pressed','true')
    page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport'),r=m.getBoundingClientRect();return r.width<=s.clientWidth+2&&r.height<=s.clientHeight+2}""")
-   width.click()
-   page.locator('[data-map-zoom="in"]').click()
-   page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll');return s.scrollWidth>s.clientWidth}""")
+   for percent in (75,50,25):
+    page.locator('[data-map-zoom="out"]').click()
+    expect(page.locator('[data-map-zoom-label]')).to_have_text(str(percent)+'%')
+   expect(page.locator('[data-map-zoom="out"]')).to_be_disabled()
+   fit.click()
+   for _ in range(8):page.locator('[data-map-zoom="in"]').click()
    # An oversized stage must not be centered into inaccessible negative space.
    assert page.evaluate("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport');s.scrollLeft=0;const left=m.getBoundingClientRect().left>=s.getBoundingClientRect().left-2;s.scrollLeft=s.scrollWidth;return left&&m.getBoundingClientRect().right<=s.getBoundingClientRect().right+2}"""),(id,w,h)
    assert page.evaluate("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport');
@@ -152,7 +152,8 @@ with sync_playwright() as pw:
   assert snapshot(id)==before
   page.set_viewport_size({'width':1180,'height':820})
   page.evaluate("WargameResponsiveShell.setPreference('auto')")
-  expect(screen).to_have_count(0)
+  fit.click()
+  page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport'),r=m.getBoundingClientRect();return r.width<=s.clientWidth+2&&r.height<=s.clientHeight+2}""")
   assert page.evaluate('window.__uatResizeDiagnostics')==[], (id,'real observer delivery diagnostic')
   print('PASS mobile viewport, fit modes, map edge reachability and context:',id,flush=True)
  def verify_touch_navigation(id):
@@ -162,8 +163,7 @@ with sync_playwright() as pw:
   page.set_viewport_size({'width':390,'height':844})
   page.evaluate("WargameResponsiveShell.setPreference('mobile')")
   page.locator('[data-map-zoom="fit"]').click()
-  page.locator('[data-map-zoom="in"]').click()
-  page.locator('[data-map-zoom="in"]').click()
+  for _ in range(8):page.locator('[data-map-zoom="in"]').click()
   viewport=page.locator('#map-scroll')
   session=context.new_cdp_session(page)
   def touch(kind,points):
@@ -179,9 +179,15 @@ with sync_playwright() as pw:
    touch('touchStart',[(x,y)])
    touch('touchMove',[(x-45,y)])
    touch('touchEnd',[])
-   assert viewport.evaluate("(s)=>s.scrollLeft")>0,(id,'drag did not pan')
+   assert viewport.evaluate("(s)=>s.scrollLeft")==0,(id,'single finger panned')
+   touch('touchStart',[(x,y),(x+35,y)])
+   touch('touchMove',[(x-45,y),(x-10,y)])
+   touch('touchEnd',[])
+   assert viewport.evaluate("(s)=>s.scrollLeft")>0,(id,'two-finger drag did not pan')
    assert snapshot(id)==before,(id,'drag committed order')
-   # Pinch from 150% to at least 175%, with the same midpoint.
+   # Pinch below the maximum, with the same midpoint.
+   page.locator('[data-map-zoom="out"]').click()
+   page.locator('[data-map-zoom="out"]').click()
    zoom=page.locator('[data-map-zoom-label]')
    old=int(zoom.inner_text().rstrip('%'))
    touch('touchStart',[(x-20,y),(x+20,y)])
