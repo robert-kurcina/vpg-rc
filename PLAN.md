@@ -1,6 +1,6 @@
 # Russian Campaign — Playtesting and maintenance
 
-Revision 561 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
+Revision 567 | Gameplay rules CLOSED | Active UAT remediation | Author-led playtesting
 
 ## Accepted scope
 
@@ -16,6 +16,19 @@ Five independent browser games: Battle for Moscow, The Arduous Beginning, Target
 The author will examine UX through actual play. No speculative UX changes, automated UX redesign or new feature development is authorized. The explicitly approved UAT remediation below is active; the rationalization backlog remains deferred. Do not initiate changes until concrete playtesting feedback or an explicit new request is supplied.
 
 When a defect or improvement is reported, record the affected game, phase, device/input method if relevant, observed behavior and desired behavior. Prioritize gameplay correctness and lost or corrupted progress over inconvenience and cosmetic issues. Reproduce with existing tools, preserve accepted rules and artwork, make the narrowest appropriate shared-engine change, and verify affected behavior. Do not require the author to supply all diagnostic details before investigating. Record decisions in this plan only as needed.
+
+## Approved mission launch and map controls — 2026-12-14
+
+- DONE — author UAT: PR86 native counter outline override looks correct on deployed site.
+- P1: shared five-step modal wizard (Mission, Players, Rules, Deployment, Review). New Mission from landing; saved mission chooser bypasses configuration; mechanics lab separate. Keep choices in draft until confirmation; cancel must not change saves. Use scenario-supported options only. Historical reference, constrained custom, Moscow manual German placement and optional Soviet reserve redeployment must be distinguished. Audit Oberlabs full free-form parity before claiming it; do not invent legal placements.
+- P1: integrate launch configuration with native and historical controllers before initial engine initialization; preserve saved mission restore, direct links and existing source validation. In-game New Mission uses the same workflow; confirm abandonment of unsaved progress.
+- P1: approved Fit uses both dimensions and defines 100%; additive zoom down to 25% (75%, 50%, 25%). Mouse drag non-draggable map content pans; two-finger touch pans/pinches; one finger reserved for orders, counter drag and terrain inspection. PR91 CI/UAT pending.
+- P1: city ownership overlay defaults off, toggled by turn/phase label and synchronized with settings. City tooltip shows live owner regardless of overlay. Oberlabs reference documents turn-bar click. CI/UAT pending.
+- P1: author UAT — Moscow manual deployment exposed internal IDs instead of unit faces. Replace setup and reserve text buttons with the official map counter SVG, grouped into To deploy and On map, with accessible selection and hex status. Preserve engine legality and keyboard activation. Browser regression checks wizard launch, art, selection without mutation and placement status. CI/visual UAT pending.
+- DONE — author UAT: visual Moscow deployment tray accepted. P1 follow-up: expose shared session Undo/Redo directly above setup and reserve counter trays, synchronize availability with global controls, verify exact snapshot restoration and unplaced/placed status. CI pending.
+- P1: author-approved deployment UX follow-up: rename Required orders to Deployment in setup/reserve phase; show remaining count, unify On map tray and suppress its authored shadows only, center map on selected deployed counter within scroll limits. Extend shared pointer drag to native tray and map setup/redeployment via existing legal commands, cancel illegal/outside/origin releases without state change. Regression covers actual mouse tray placement and map reposition with Undo/Redo; physical touch, centering at scroll limits and visual UAT still pending. No rule change.
+- P1: deployment click/drag qualification and scenario-specific setup rule audit; remaining movement/combat/hover qualification.
+- P2/P3 remain deferred.
 
 ## Active UAT remediation — 2026-12-14 (author-approved)
 
@@ -68,6 +81,8 @@ Author UAT 2026-12-14: counter outer border must match the authored rounded coun
 Author UAT: terrain tooltip must follow mouse or touch and point toward the latest contact. Replace previous stationary-per-hex behavior. Preserve existing desktop dwell, update pointer and panel at most once per animation frame, measure only on content change, retain viewport-aware placement and noninteractive overlay. For touch use stationary terrain hold (380 ms) then drag to inspect; ordinary immediate drag pans or moves counters, pinch cancels inspection, release cannot issue an order. Touch hold is the chosen arbitration policy, not an additional gameplay mode. Update existing stable-position regressions and hosted five-route pointer tracking assertions. PR83 run 49389228058 passed. Physical touch tracking, cancellation and edge placement require device UAT; no local browser execution. All-route counter drag qualification remains open.
 
 Author UAT follow-up: zero-gap normalized frame still appeared incorrect in screenshot. Supersede the normalized rectangle with an exact clone of the original authored black border rectangle, inserted beside that border inside the same SVG transform hierarchy. No separate coordinate/radius constants, expansion, inset or hover drop-shadow. Retain state colors, pointer-inertness and independent hex overlays. Tests compare all five templates' exact border attributes and adjacency, plus real Chromium screen transform and computed hover style on Moscow. PR84 run 49394355611 passed. Actual screenshot appearance requires renewed author UAT; CI pending for this correction. Do not claim root cause of the screenshot proven until observed in the deployed browser.
+
+P1 REOPENED: author reports unchanged rectangular black/white counter frame on GitHub Pages and local Windows 11 after PR85. Deployment succeeded and local reproduction reduces likelihood of stale remote assets. Browser-native focus/tap outline is a leading hypothesis, not verified root cause. Suppress native outline for all counter focus modalities and descendants within the interaction surface, explicitly including native wrapper; retain authored silhouette stroke and ordinary control focus. Hosted test checks computed outline on focused wrapper and descendants. Require renewed visual UAT; do not declare defect resolved on geometry or CI alone.
 
 ### Research-derived candidates — DEFERRED pending explicit author approval
 

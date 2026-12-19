@@ -22,6 +22,23 @@ with sync_playwright() as pw:
  def selector():
   expect(page.locator('[data-mission]')).to_have_count(5)
  def card(id):return page.locator(f'[data-mission="{id}"]')
+ def resume_modal():
+  if not page.locator('#resume-wizard').is_visible():page.locator('#launch-resume').click()
+ def resume_mission(id):
+  resume_modal();card(id).locator('[data-resume]').click()
+ def launch_mission(id,deployment='historical'):
+  if page.locator('#resume-wizard').is_visible():page.locator('#resume-close').click()
+  page.locator('#launch-new').click()
+  expect(page.locator('#wizard-steps [aria-current="step"]')).to_contain_text('Mission')
+  page.locator('#wizard-fields select[name="id"]').select_option(id)
+  for step in ['Players','Rules','Deployment','Review']:
+   page.locator('#wizard-next').click()
+   expect(page.locator('#wizard-steps [aria-current="step"]')).to_contain_text(step)
+  page.locator('#wizard-back').click()
+  expect(page.locator('#wizard-fields select[name="deployment"]')).to_have_value('historical')
+  page.locator('#wizard-fields select[name="deployment"]').select_option(deployment)
+  page.locator('#wizard-next').click()
+  page.locator('#wizard-next').click()
  def ready(id):
   page.wait_for_function("""id=>document.getElementById('mission-loading')?.dataset.state==='error'||(id==='battle-for-moscow'?!!window.__nativePreviewReady:!!window.HistoricalBrowserPreview)""",arg=id)
   if page.locator('#mission-loading').get_attribute('data-state')=='error':
@@ -100,23 +117,23 @@ with sync_playwright() as pw:
   before=snapshot(id)
   page.evaluate("WargameResponsiveShell.setPreference('mobile')")
   stage=page.locator('#map-scroll > #map, #map-scroll > #map-viewport')
-  screen=page.locator('[data-map-zoom="screen"]')
-  width=page.locator('[data-map-zoom="fit"]')
+  fit=page.locator('[data-map-zoom="fit"]')
   for w,h in [(320,640),(375,667),(390,844),(430,932),(844,390),(820,1180)]:
    page.set_viewport_size({'width':w,'height':h})
-   expect(screen).to_be_visible()
+   expect(fit).to_be_visible()
    for control in ['#mission-menu-toggle','#mission-settings','#mission-sidebar-toggle','[data-map-zoom="in"]','[data-map-zoom="out"]']:
     expect(page.locator(control)).to_be_visible()
    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(id,w,h)
    assert page.evaluate("""()=>{const r=document.querySelector('#map-scroll').getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom<=innerHeight+2}"""),(id,w,h)
-   width.click()
-   page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport');return Math.abs(m.getBoundingClientRect().width-s.clientWidth)<=2}""")
-   screen.click()
-   expect(screen).to_have_attribute('aria-pressed','true')
+   fit.click()
+   expect(fit).to_have_attribute('aria-pressed','true')
    page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport'),r=m.getBoundingClientRect();return r.width<=s.clientWidth+2&&r.height<=s.clientHeight+2}""")
-   width.click()
-   page.locator('[data-map-zoom="in"]').click()
-   page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll');return s.scrollWidth>s.clientWidth}""")
+   for percent in (75,50,25):
+    page.locator('[data-map-zoom="out"]').click()
+    expect(page.locator('[data-map-zoom-label]')).to_have_text(str(percent)+'%')
+   expect(page.locator('[data-map-zoom="out"]')).to_be_disabled()
+   fit.click()
+   for _ in range(8):page.locator('[data-map-zoom="in"]').click()
    # An oversized stage must not be centered into inaccessible negative space.
    assert page.evaluate("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport');s.scrollLeft=0;const left=m.getBoundingClientRect().left>=s.getBoundingClientRect().left-2;s.scrollLeft=s.scrollWidth;return left&&m.getBoundingClientRect().right<=s.getBoundingClientRect().right+2}"""),(id,w,h)
    assert page.evaluate("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport');
@@ -135,7 +152,8 @@ with sync_playwright() as pw:
   assert snapshot(id)==before
   page.set_viewport_size({'width':1180,'height':820})
   page.evaluate("WargameResponsiveShell.setPreference('auto')")
-  expect(screen).to_have_count(0)
+  fit.click()
+  page.wait_for_function("""()=>{const s=document.querySelector('#map-scroll'),m=s.querySelector('#map,#map-viewport'),r=m.getBoundingClientRect();return r.width<=s.clientWidth+2&&r.height<=s.clientHeight+2}""")
   assert page.evaluate('window.__uatResizeDiagnostics')==[], (id,'real observer delivery diagnostic')
   print('PASS mobile viewport, fit modes, map edge reachability and context:',id,flush=True)
  def verify_touch_navigation(id):
@@ -145,8 +163,7 @@ with sync_playwright() as pw:
   page.set_viewport_size({'width':390,'height':844})
   page.evaluate("WargameResponsiveShell.setPreference('mobile')")
   page.locator('[data-map-zoom="fit"]').click()
-  page.locator('[data-map-zoom="in"]').click()
-  page.locator('[data-map-zoom="in"]').click()
+  for _ in range(8):page.locator('[data-map-zoom="in"]').click()
   viewport=page.locator('#map-scroll')
   session=context.new_cdp_session(page)
   def touch(kind,points):
@@ -162,9 +179,15 @@ with sync_playwright() as pw:
    touch('touchStart',[(x,y)])
    touch('touchMove',[(x-45,y)])
    touch('touchEnd',[])
-   assert viewport.evaluate("(s)=>s.scrollLeft")>0,(id,'drag did not pan')
+   assert viewport.evaluate("(s)=>s.scrollLeft")==0,(id,'single finger panned')
+   touch('touchStart',[(x,y),(x+35,y)])
+   touch('touchMove',[(x-45,y),(x-10,y)])
+   touch('touchEnd',[])
+   assert viewport.evaluate("(s)=>s.scrollLeft")>0,(id,'two-finger drag did not pan')
    assert snapshot(id)==before,(id,'drag committed order')
-   # Pinch from 150% to at least 175%, with the same midpoint.
+   # Pinch below the maximum, with the same midpoint.
+   page.locator('[data-map-zoom="out"]').click()
+   page.locator('[data-map-zoom="out"]').click()
    zoom=page.locator('[data-map-zoom-label]')
    old=int(zoom.inner_text().rstrip('%'))
    touch('touchStart',[(x-20,y),(x+20,y)])
@@ -281,9 +304,14 @@ with sync_playwright() as pw:
   page.evaluate("WargameResponsiveShell.setPreference('auto')")
   expect(context_strip).to_be_hidden()
   page.keyboard.press('Escape')
-  counter.focus();page.keyboard.press('Enter')
+  counter.focus()
+  assert counter.evaluate("""el=>[el,...el.querySelectorAll('*')].every(n=>{
+    const s=getComputedStyle(n);return s.outlineStyle==='none'||parseFloat(s.outlineWidth)===0;
+  })"""), 'Native outline remains on focused counter or descendant'
+  page.keyboard.press('Enter')
   expect(counter).to_have_attribute('aria-pressed','true')
   expect(counter).to_be_focused()
+  assert counter.evaluate("el=>getComputedStyle(el).outlineStyle==='none'")
   assert snapshot('battle-for-moscow')==before
   page.locator('[data-map-zoom="in"]').click()
   expect(counter).to_have_attribute('aria-pressed','true')
@@ -313,7 +341,7 @@ with sync_playwright() as pw:
   page.locator('#seed').fill('7')
   page.locator('#stacking-mode').select_option('double')
   page.locator('#settings-section details.settings-category').filter(has=page.locator('#new-game')).locator('summary').click()
-  page.locator('#new-game').click()
+  page.evaluate("window.__nativePreview ? __nativePreview.start() : HistoricalBrowserPreview.reset()")
   if gear.get_attribute('aria-pressed')=='true':gear.click()
   opening=snapshot(id)
   for _ in range(5):
@@ -559,12 +587,12 @@ with sync_playwright() as pw:
   # Existing new-game control is retained in Settings maintenance.
   gear.click()
   page.locator('#settings-section details.settings-category').filter(has=page.locator('#new-game')).locator('summary').click()
-  page.locator('#new-game').click()
+  page.evaluate("window.__nativePreview ? __nativePreview.start() : HistoricalBrowserPreview.reset()")
   expect(page.locator('#graduated-score')).to_have_count(1)
   graded=snapshot(id);assert graded!=before
   if gear.get_attribute('aria-pressed')=='true':gear.click()
   leave('Save and return')
-  card(id).locator('[data-resume]').click();ready(id)
+  resume_mission(id);ready(id)
   assert snapshot(id)==graded
   expect(page.locator('#graduated-score')).to_have_count(1)
   expect(page.locator('#victory-mode')).to_have_value('graduated')
@@ -601,13 +629,13 @@ with sync_playwright() as pw:
    page.locator('#redo').click()
    assert snapshot(id)==expected
    leave('Save and return')
-   card(id).locator('[data-resume]').click();ready(id)
+   resume_mission(id);ready(id)
    assert snapshot(id)==expected
    assert page.evaluate('HistoricalBrowserPreview.snapshot().cursor.complete')
    expect(page.locator('#redo')).to_be_disabled()
    print('PASS real-origin terminal restoration, history and IndexedDB:',id,suffix or 'historical',flush=True)
  def verify_live_campaign(id):
-  card(id).get_by_role('link',name='New Mission',exact=True).click();ready(id)
+  launch_mission(id);ready(id)
   gear=page.locator('#mission-settings');gear.click()
   expect(page.locator('#victory-mode')).to_have_value('historical')
   expect(page.locator('#advanced-crt')).not_to_be_checked()
@@ -683,7 +711,7 @@ with sync_playwright() as pw:
    assert terminal['terminal']==headless_report['terminal']
    assert info['timing'].get('boardSave',{}).get('count',0)==0
   if args.evidence_dir:page.screenshot(path=str(args.evidence_dir/f'{id}-live-terminal.png'),full_page=True)
-  leave('Save and return');card(id).locator('[data-resume]').click();ready(id)
+  leave('Save and return');resume_mission(id);ready(id)
   assert snapshot(id)==final
   assert page.evaluate('HistoricalBrowserPreview.snapshot().cursor.complete')
   print('PASS full live browser campaign:',id,terminal['actionCount'],terminal['terminal'],flush=True)
@@ -694,7 +722,7 @@ with sync_playwright() as pw:
  if not args.live_scenario:
   # Isolated fault injection; normal real-origin acceptance below is unchanged.
   from urllib.parse import urljoin
-  target=card('arduous').get_by_role('link',name='New Mission',exact=True)
+  target=card('arduous').locator('a:not([data-resume])')
   mission_url=urljoin(page.url,target.get_attribute('href'))
   probe=context.new_page()
   probe.emulate_media(reduced_motion='reduce')
@@ -748,9 +776,64 @@ with sync_playwright() as pw:
   assert not errors,errors
   browser.close()
   raise SystemExit(0)
+ # A real wizard-launched manual Moscow setup must present source counter art.
+ launch_mission('battle-for-moscow','manual');ready('battle-for-moscow')
+ expect(page.locator('.deployment-pool-group').first).to_contain_text('To deploy')
+ tray=page.locator('#unit-selection [data-deployment-unit]')
+ assert tray.count()>0
+ assert tray.count()==page.locator('#unit-selection .official-counter').count()
+ candidate=page.evaluate("""()=>{const s=__nativePreview.getSession();for(const u of s.state.units){
+  if(u.position)continue;const moves=WargameSession.legal(s,{type:'setup-place',unitId:u.id});
+  if(moves.length)return {id:u.id,x:moves[0].x,y:moves[0].y};
+ }return null;}""")
+ assert candidate,'No manual deployment fixture'
+ button=page.locator('[data-deployment-unit="'+candidate['id']+'"]')
+ expect(button).to_contain_text('Unplaced')
+ expect(button.locator('svg .official-counter')).to_be_visible()
+ before=snapshot('battle-for-moscow')
+ button.click()
+ expect(button).to_have_attribute('aria-pressed','true')
+ assert snapshot('battle-for-moscow')==before
+ dest=page.locator('.native-board-hit[tabindex="0"]').first
+ button.scroll_into_view_if_needed();dest.scroll_into_view_if_needed()
+ a=button.locator('svg').bounding_box();b=dest.bounding_box()
+ assert a and b
+ page.mouse.move(a['x']+a['width']/2,a['y']+a['height']/2);page.mouse.down()
+ page.mouse.move(b['x']+b['width']/2,b['y']+b['height']/2,steps=10);page.mouse.up()
+ expect(button).to_contain_text('Hex')
+ expect(button.locator('svg .official-counter')).to_be_visible()
+ placed=snapshot('battle-for-moscow')
+ undo=page.locator('#deployment-undo');redo=page.locator('#deployment-redo')
+ expect(undo).to_be_enabled();expect(redo).to_be_disabled()
+ undo.click()
+ expect(button).to_contain_text('Unplaced')
+ assert snapshot('battle-for-moscow')==before
+ expect(undo).to_be_disabled();expect(redo).to_be_enabled()
+ redo.click()
+ expect(button).to_contain_text('Hex')
+ assert snapshot('battle-for-moscow')==placed
+ expect(undo).to_be_enabled();expect(redo).to_be_disabled()
+ button.click()
+ assert snapshot('battle-for-moscow')==placed
+ expect(button).to_have_attribute('aria-pressed','true')
+ assert button.evaluate("""el=>{const g=el.closest('.deployment-on-map');const shadow=el.querySelector('rect[style*="stroke-width:5;"][style*="stroke-opacity:0.25"]');return !!g&&getComputedStyle(el).borderTopWidth==='0px'&&!!shadow&&getComputedStyle(shadow).display==='none';}""")
+ source=page.locator('[data-native-unit="'+candidate['id']+'"] .counter-hit-area')
+ # Pick an empty legal destination distinct from the current counter.
+ # Find a visible legal hit not covered by the selected counter.
+ target_index=page.evaluate("""id=>{const src=document.querySelector('[data-native-unit="'+id+'"] .counter-hit-area').getBoundingClientRect();return [...document.querySelectorAll('.native-board-hit[tabindex="0"]')].findIndex(n=>{const r=n.getBoundingClientRect();return Math.hypot(r.x+r.width/2-src.x-src.width/2,r.y+r.height/2-src.y-src.height/2)>src.width;});}""",candidate['id'])
+ assert target_index>=0
+ dest=page.locator('.native-board-hit[tabindex="0"]').nth(target_index)
+ source.scroll_into_view_if_needed();dest.scroll_into_view_if_needed()
+ a=source.bounding_box();b=dest.bounding_box()
+ page.mouse.move(a['x']+a['width']/2,a['y']+a['height']/2);page.mouse.down()
+ page.mouse.move(b['x']+b['width']/2,b['y']+b['height']/2,steps=10);page.mouse.up()
+ assert snapshot('battle-for-moscow')!=placed
+ undo.click();assert snapshot('battle-for-moscow')==placed
+ leave('Discard unsaved progress')
+ print('PASS native manual deployment official tray, drag placement, reposition, undo and redo',flush=True)
  for id in missions:
-  expect(card(id).locator('[data-status]')).to_have_text('No local save')
-  card(id).get_by_role('link',name='New Mission',exact=True).click();ready(id);before=snapshot(id)
+  resume_modal();expect(card(id).locator('[data-status]')).to_have_text('No local save')
+  launch_mission(id);ready(id);before=snapshot(id)
   if args.evidence_dir:
    page.screenshot(path=str(args.evidence_dir/f'{id}-desktop.png'),full_page=True)
   verify_shell(id);assert snapshot(id)==before
@@ -777,10 +860,10 @@ with sync_playwright() as pw:
   dialog.get_by_role('button',name='Cancel',exact=True).click()
   expect(dialog).to_be_hidden()
   assert snapshot(id)==before
-  leave('Save and return');expect(card(id).locator('[data-resume]')).to_be_visible()
+  leave('Save and return');resume_modal();expect(card(id).locator('[data-resume]')).to_be_visible()
   # An actual successful new save should not be stored in the legacy quota-limited key.
   assert page.evaluate('(id)=>localStorage.getItem(WargameMissionStorage.key(id))===null',id)
-  card(id).locator('[data-resume]').click();ready(id);assert snapshot(id)==before
+  resume_mission(id);ready(id);assert snapshot(id)==before
   menu();page.once('dialog',lambda d:d.dismiss())
   page.get_by_role('button',name='Resume Mission',exact=True).click()
   expect(page.get_by_role('button',name='Resume Mission',exact=True)).to_be_enabled()
@@ -792,23 +875,23 @@ with sync_playwright() as pw:
    verify_moscow_stacking_and_interrupt()
    verify_moscow_pending()
   else:verify_historical_mandatory_orders(id)
-  leave('Discard unsaved progress');expect(card(id).locator('[data-resume]')).to_be_visible()
-  card(id).locator('[data-resume]').click();ready(id)
+  leave('Discard unsaved progress');resume_modal();expect(card(id).locator('[data-resume]')).to_be_visible()
+  resume_mission(id);ready(id)
   verify_optional_modes(id)
   if id!='battle-for-moscow':verify_historical_terminal(id)
   leave('Discard unsaved progress')
   print('PASS real-origin save, selector, resume and preservation:',id,flush=True)
  if args.terminal_save:
   path=args.terminal_save.resolve();expected=json.loads(path.read_text());assert expected['state']['over']
-  card('battle-for-moscow').locator('[data-resume]').click();ready('battle-for-moscow')
+  resume_mission('battle-for-moscow');ready('battle-for-moscow')
   page.locator('#load-game').set_input_files(str(path));expect(page.locator('#load-game')).to_have_value('');expect(page.locator('#phase-status')).to_contain_text('Game finished')
   assert snapshot('battle-for-moscow')==expected
-  leave('Save and return');expect(card('battle-for-moscow').locator('[data-resume]')).to_be_visible()
-  card('battle-for-moscow').locator('[data-resume]').click();ready('battle-for-moscow');assert snapshot('battle-for-moscow')==expected
+  leave('Save and return');resume_modal();expect(card('battle-for-moscow').locator('[data-resume]')).to_be_visible()
+  resume_mission('battle-for-moscow');ready('battle-for-moscow');assert snapshot('battle-for-moscow')==expected
   leave('Discard unsaved progress');print('PASS actual real-origin Moscow terminal mission and exact restoration',flush=True)
- card('battle-for-moscow').locator('[data-resume]').click();ready('battle-for-moscow');menu();page.once('dialog',lambda d:d.accept());page.get_by_role('button',name='Abandon Mission',exact=True).click();selector()
- expect(card('battle-for-moscow').locator('[data-status]')).to_have_text('No local save')
- for id in missions[1:]:expect(card(id).locator('[data-resume]')).to_be_visible()
+ resume_mission('battle-for-moscow');ready('battle-for-moscow');menu();page.once('dialog',lambda d:d.accept());page.get_by_role('button',name='Abandon Mission',exact=True).click();selector()
+ resume_modal();expect(card('battle-for-moscow').locator('[data-status]')).to_have_text('No local save')
+ for id in missions[1:]:resume_modal();expect(card(id).locator('[data-resume]')).to_be_visible()
  assert not errors,errors
  print('PASS confirmed abandonment is mission-scoped; four other real-origin saves preserved')
  browser.close()

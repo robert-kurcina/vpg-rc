@@ -126,7 +126,7 @@ body[data-layout-mode="mobile"]>header:has(#mission-phase-bar){max-height:none!i
 
 /* Visible keyboard focus on actual interactive SVG targets. */
 .native-board-hit:focus-visible,#counter-overlay [role="button"]:not(.official-counter):focus-visible{outline:2px solid #25669a;outline-offset:2px}
-.native-counter-layer:focus-visible,#counter-overlay .official-counter:focus-visible{outline:none}
+.native-counter-layer,#counter-overlay .official-counter{outline:none!important;outline-offset:0!important;-webkit-tap-highlight-color:transparent}
 
 /* Shared settings categories; the underlying controls retain their original IDs. */
 .settings-category{border:1px solid #cbd6db;border-radius:5px;margin:0 0 10px;background:#fff;color:#203640}
@@ -251,3 +251,5 @@ body[data-layout-mode="mobile"] .mobile-unit-summary{flex:1;min-width:0;display:
 body[data-layout-mode="mobile"] .mobile-unit-summary strong{font-size:14px}
 body[data-layout-mode="mobile"] .mobile-unit-context button{min-height:44px;min-width:68px;margin:0}
 body[data-layout-mode="mobile"][data-mobile-controls-open="true"] .mobile-unit-context{visibility:hidden}
+
+#mission-phase-label{background:transparent;border:0;color:inherit;text-align:left;padding:0;min-width:0;box-shadow:none;cursor:pointer}#mission-phase-label:hover:not(:disabled){text-decoration:underline}#mission-phase-label:disabled{opacity:1;cursor:default}#mission-phase-label:focus-visible{outline:2px solid currentColor;outline-offset:3px}

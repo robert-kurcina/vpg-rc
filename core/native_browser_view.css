@@ -35,3 +35,26 @@ aside[data-active-tab="settings"]>#message{display:none!important}
 
 
 .crt-reference-scroll{overflow-x:auto;max-width:100%}.crt-reference-table{border-collapse:collapse;white-space:nowrap;font:11px ui-monospace,monospace}.crt-reference-table th,.crt-reference-table td{border:1px solid #afbfc8;padding:4px 6px;text-align:center}
+
+/* Deployment is a visual counter tray, not a list of internal unit IDs. */
+.deployment-pool-group{width:100%;min-width:0}
+.deployment-pool-group h3{font-size:12px;margin:8px 0 5px}
+.deployment-pool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px}
+.unit-selection button.deployment-counter{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:76px;padding:3px;background:#f3f6f7;color:#203640}
+.deployment-counter svg{width:100%;max-width:64px;height:auto;display:block;pointer-events:none}
+.deployment-counter span{font-size:10px;white-space:nowrap}
+.unit-selection button.deployment-counter.active{background:#25445d;color:#fff;border-color:#25445d}
+.unit-selection button.deployment-counter:hover:not(.active){background:#d7e5ec}
+.unit-selection button.deployment-counter:focus-visible{outline:2px solid #25669a;outline-offset:1px}
+
+.deployment-history{width:100%;margin:0 0 4px}.unit-selection .deployment-history button{min-height:36px;font-size:13px}
+
+/* The deployed counter tray is one compartment; remove only authored shadow
+   elements in this presentation, never from battlefield source artwork. */
+.deployment-on-map .deployment-pool-grid{background:#f3f6f7;border:1px solid #c5d0d5;border-radius:6px;padding:5px}
+.unit-selection .deployment-on-map button.deployment-counter{border:0;background:transparent;color:#203640;box-shadow:none;border-radius:3px}
+.unit-selection .deployment-on-map button.deployment-counter.active{background:transparent;color:#203640}
+.unit-selection .deployment-on-map button.deployment-counter:hover{background:transparent}
+.deployment-on-map .official-counter,.deployment-on-map .official-counter *{filter:none!important;box-shadow:none!important}
+.deployment-on-map .official-counter [style*="fill:#808080"][style*="stroke-opacity:0.25"],.deployment-on-map .official-counter rect[style*="stroke-width:5;"][style*="stroke-opacity:0.25"]{display:none!important}
+.deployment-counter{touch-action:none}

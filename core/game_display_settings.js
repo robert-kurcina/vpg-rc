@@ -8,7 +8,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(T){
 'use strict';
 const STORAGE_KEY='russian-campaign.display-settings.v1';
-const DEFAULT=Object.freeze({largerCounters:false,showCoast:true,coastWavelets:true,terrainTooltips:true,cityOwnership:true});
+const DEFAULT=Object.freeze({largerCounters:false,showCoast:true,coastWavelets:true,terrainTooltips:true,cityOwnership:false});
 const ENLARGEMENT=1.25;
 function normalize(value){return Object.fromEntries(Object.entries(DEFAULT).map(([k,v])=>[k,typeof value?.[k]==='boolean'?value[k]:v]));}
 function load(){try{return normalize(JSON.parse(localStorage.getItem(STORAGE_KEY)))}catch(_){return normalize();}}

@@ -1,0 +1,52 @@
+name: Publish Russian Campaign to GitHub Pages
+
+# Explicitly opt-in: published game artwork and rulebooks may require
+# redistribution authorization. No automatic deployment on merge/push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify generated browser bundles
+        run: python3 scripts/build-historical-browser-bundle.py --install --check
+      - name: Build restricted static release
+        run: python3 scripts/build-static-release.py "${{ runner.temp }}/vpg-rc-site" --http
+      - name: Verify release and repository-relative HTTP paths
+        run: python3 scripts/build-static-release.py "${{ runner.temp }}/vpg-rc-site" --verify --http
+      - name: Prepare GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload verified website only
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/vpg-rc-site
+
+  deploy:
+    needs: stage
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy verified site
+        id: deployment
+        uses: actions/deploy-pages@v4
