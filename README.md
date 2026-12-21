@@ -4,7 +4,16 @@
 
 ## Run
 
-From this directory, run `python3 serve.py` and open http://localhost:8765/ in a browser. No backend game service or dependency installation is needed for gameplay. Use the same browser origin to access mission-local saves. Mission-local saves now use IndexedDB to retain full history beyond typical localStorage limits; previous localStorage saves remain readable and migrate on the next successful Save Mission. If IndexedDB is unavailable, localStorage fallback is capacity-limited. Export portable JSON saves for backups, especially before clearing site data or changing origin.
+From the repository root, run the command for your shell.
+
+| Shell | Command |
+| --- | --- |
+| Windows 11 Git Bash, macOS Terminal, Linux | `sh serve.sh` |
+| Windows 11 PowerShell or Command Prompt | `py -3 serve.py` or `python serve.py` |
+
+The launcher checks `python`, `python3`, and `py -3` for Python 3.7 or newer. If Windows redirects `python3` to the Microsoft Store, use a working `python` or `py -3` in place of `python3` in the commands below.
+
+Open http://localhost:8765/ in a browser. Press Ctrl+C in the terminal to stop the server. No backend game service or dependency installation is needed for gameplay. Use the same browser origin to access mission-local saves. Mission-local saves now use IndexedDB to retain full history beyond typical localStorage limits; previous localStorage saves remain readable and migrate on the next successful Save Mission. If IndexedDB is unavailable, localStorage fallback is capacity-limited. Export portable JSON saves for backups, especially before clearing site data or changing origin.
 
 The mission selector (`index.html`) opens Battle for Moscow, The Arduous Beginning, Target: Leningrad, Objective: Kiev, and Kiev–Odessa. All five retain Standard/Advanced CRT, human/computer faction assignment, independent AI profiles, mission save/resume, Rules & Charts, and Undo/Redo. Historical victory remains the default. AI difficulty is Novice, Standard or scenario-specific Expert, plus unchanged Strategy defaults. Earlier numerical saves restore exactly; competitive ordering remains provisional; experimental graduated territorial victory is selectable under Settings before a new mission; thresholds and balance are provisional. HTML source reading editions provide 70 major-section and 133 numbered-case links; semantic reading-order review is deferred; integrated browser acceptance passed; see `PLAN.md`.
 
@@ -12,7 +21,7 @@ The mission selector (`index.html`) opens Battle for Moscow, The Arduous Beginni
 
 | Path | Purpose |
 |---|---|
-| `index.html`, `serve.py` | Mission selector and local static server |
+| `index.html`, `serve.py`, `serve.sh` | Mission selector and local static server |
 | `games/` | Five production routes and existing experimental/lab routes |
 | `core/` | Shared rules, renderer, AI, UI, and generated historical engine bundles |
 | `maps/` | Scenario configurations, rosters, source geometry and map viewer |
@@ -54,7 +63,7 @@ For controlled experimental mode comparisons, use `node scripts/analyze-graduate
 
 ### Real-origin release check
 
-With `python3 serve.py` running, execute `python3 tests/mission-hosted-v693.py --url http://localhost:8765/index.html` in an environment with Playwright Chromium and permitted HTTP navigation. This uses a fresh browser context, tests all five mission routes and real IndexedDB save/return/resume/abandon. For a full terminal-save check, first run `SAVE_PATH=/tmp/moscow-terminal.json node scripts/run-native-campaign.js standard 71 5000 0 0`, then add `--terminal-save /tmp/moscow-terminal.json`. Use the corresponding repository-prefixed URL to check a GitHub Pages deployment. Hosted Chromium run [45747675673](https://github.com/robert-kurcina/vpg-rc/actions/runs/45747675673) passed all five real-origin save/resume checks and mission-scoped abandonment. Desktop/tablet screenshots were captured. Run 45756263724 passed all four historical live campaigns and five-route hosted acceptance using the split engine; diagnostic AI completed in approximately 5–10 seconds observed. Production split files were committed in PR #30. Controlled operational AI/headless comparison passed in run [45763742040](https://github.com/robert-kurcina/vpg-rc/actions/runs/45763742040): Kiev seed 7, grade 3/3, 433 exact actions, 11.750s Chromium and 9.369s Node. A same-run Node comparison measured 14.319s before topology reuse and 7.623s after (1.878×). All ten CI jobs passed. Final acceptance [45765064661](https://github.com/robert-kurcina/vpg-rc/actions/runs/45765064661) passed all nine active jobs after snapshot/ZOC optimization; 433 exact actions, 10.589s Chromium and 8.076s Node.
+With the local server running, execute `python3 tests/mission-hosted-v693.py --url http://localhost:8765/index.html` in an environment with Playwright Chromium and permitted HTTP navigation. This uses a fresh browser context, tests all five mission routes and real IndexedDB save/return/resume/abandon. For a full terminal-save check, first run `SAVE_PATH=/tmp/moscow-terminal.json node scripts/run-native-campaign.js standard 71 5000 0 0`, then add `--terminal-save /tmp/moscow-terminal.json`. Use the corresponding repository-prefixed URL to check a GitHub Pages deployment. Hosted Chromium run [45747675673](https://github.com/robert-kurcina/vpg-rc/actions/runs/45747675673) passed all five real-origin save/resume checks and mission-scoped abandonment. Desktop/tablet screenshots were captured. Run 45756263724 passed all four historical live campaigns and five-route hosted acceptance using the split engine; diagnostic AI completed in approximately 5–10 seconds observed. Production split files were committed in PR #30. Controlled operational AI/headless comparison passed in run [45763742040](https://github.com/robert-kurcina/vpg-rc/actions/runs/45763742040): Kiev seed 7, grade 3/3, 433 exact actions, 11.750s Chromium and 9.369s Node. A same-run Node comparison measured 14.319s before topology reuse and 7.623s after (1.878×). All ten CI jobs passed. Final acceptance [45765064661](https://github.com/robert-kurcina/vpg-rc/actions/runs/45765064661) passed all nine active jobs after snapshot/ZOC optimization; 433 exact actions, 10.589s Chromium and 8.076s Node.
 
 Terminal browser regression (four larger missions, historical and graduated retained journals): `python3 tests/historical-terminal-browser-v694.py --scenario arduous` (repeat for `leningrad`, `kiev`, `kiev-odessa`). Uses bundled exact terminal save fixtures and isolated Chromium storage transport; not real-origin acceptance.
 
